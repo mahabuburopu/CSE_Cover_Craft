@@ -1,5 +1,6 @@
 package com.ruet.covergen.generator;
 
+import com.ruet.covergen.layout.CoverLayout;
 import com.ruet.covergen.model.CoverPageData;
 import com.ruet.covergen.model.StudentInfo;
 import com.ruet.covergen.model.Teacher;
@@ -188,15 +189,15 @@ public class PdfCoverPageGenerator implements DocumentGenerator {
         drawCenteredText(sb, "Heaven's Light is Our Guide", "F1", 12.5f, topDownY);
         topDownY += 16f;
 
-        // Logo (2.35 inches = 169 pt tall)
+        // Crest (sized from the shared layout metrics)
         if (logo != null) {
-            float logoH = 169f;
+            float logoH = CoverLayout.LOGO_HEIGHT_PT;
             float logoW = (float) logo.getWidth() / logo.getHeight() * logoH;
             float logoX = (PAGE_WIDTH - logoW) / 2f;
             float logoBottomPdfY = toPdfY(topDownY + logoH);
             sb.append(String.format("q %.2f 0 0 %.2f %.2f %.2f cm /Im1 Do Q\n",
                     logoW, logoH, logoX, logoBottomPdfY));
-            topDownY += logoH + 22f;
+            topDownY += logoH + CoverLayout.LOGO_GAP_PT;
         } else {
             topDownY += 130f;
         }

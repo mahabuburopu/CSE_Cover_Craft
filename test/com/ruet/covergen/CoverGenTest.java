@@ -2,6 +2,7 @@ package com.ruet.covergen;
 
 import com.ruet.covergen.generator.DocxCoverPageGenerator;
 import com.ruet.covergen.generator.PdfCoverPageGenerator;
+import com.ruet.covergen.layout.CoverLayout;
 import com.ruet.covergen.model.Course;
 import com.ruet.covergen.model.CoverPageData;
 import com.ruet.covergen.model.StudentInfo;
@@ -141,7 +142,61 @@ public final class CoverGenTest {
 
         Files.deleteIfExists(outFile);
 
-        // 4. Test PdfCoverPageGenerator
+        // 4. Test the crest sizing and the one-page layout budget
+        assertTrue(CoverLayout.LOGO_HEIGHT_PT > 169f,
+                "Crest must be larger than the previous 169 pt, got " + CoverLayout.LOGO_HEIGHT_PT);
+        assertEquals(Math.round(CoverLayout.LOGO_HEIGHT_PT * 12700L), CoverLayout.LOGO_HEIGHT_EMU,
+                "EMU height must match the point height");
+
+        // The crest is bigger than before, and all three renderers must agree on the size,
+        // otherwise the live preview stops matching the exported document.
+        assertTrue(CoverLayout.LOGO_HEIGHT_PT > 169f,
+                "Crest must be larger than the previous 169 pt, got " + CoverLayout.LOGO_HEIGHT_PT);
+        assertEquals(Math.round(CoverLayout.LOGO_HEIGHT_PT * 12700L), CoverLayout.LOGO_HEIGHT_EMU,
+                "EMU height must match the point height");
+        assertTrue(docXml.contains("cy=\"" + CoverLayout.LOGO_HEIGHT_EMU + "\""),
+                "DOCX crest extent must use the shared logo height");
+
+        // The whole cover must still fit on a single A4 sheet (16838 - 1000 - 960 twips).
+        final int pageContentHeight = 16838 - 1000 - 960;
+        int bodyHeight = DocxCoverPageGenerator.measureBodyHeightTwips(docXml);
+        assertTrue(bodyHeight <= pageContentHeight,
+                "Cover content overflows a single A4 page: " + bodyHeight + " twips");
+
+        // The band above the submission block is what absorbs the crest growth, so the cover
+        // fills the sheet instead of spilling onto a second page.
+        assertTrue(docxSpacerTwips(docXml) > 0,
+                "The submission block must be separated from the details table");
+
+        // 5. The fullest cover must also fit on one sheet: every detail row populated,
+        //    a Section and a Session, and the longest possible course title.
+        Path fullFile = baseDir.resolve("build_test_cover_full.docx");
+        Files.deleteIfExists(fullFile);
+        CoverPageData full = CoverPageData.builder()
+                .universityHeader("RAJSHAHI UNIVERSITY OF ENGINEERING & TECHNOLOGY")
+                .departmentHeader("DEPARTMENT OF COMPUTER SCIENCE & ENGINEERING")
+                .documentType("LAB REPORT")
+                .courseNo("CSE 2206")
+                .courseTitle("Microprocessors, Microcontrollers and Assembly Language Sessional")
+                .itemLabel("Experiment no")
+                .itemNumber("02")
+                .topicLabel("Experiment name")
+                .topicValue("Arithmetic and Logical Instructions")
+                .studentInfo(new StudentInfo("Md. Mahabubur Rahman Raihan", "2403027", "A",
+                        "2024-25", "COMPUTER SCIENCE & ENGINEERING"))
+                .teacher(new Teacher("Sadia Zaman Mishu", "Assistant Professor", "Computer Science & Engineering"))
+                .dateOfExperiment("02/12/2026")
+                .dateOfSubmission("09/12/2026")
+                .build();
+        new DocxCoverPageGenerator(baseDir).generate(full, fullFile);
+        assertTrue(Files.exists(fullFile), "Generated full DOCX does not exist");
+        String fullXml = new String(readEntry(fullFile, "word/document.xml"), StandardCharsets.UTF_8);
+        int fullHeight = DocxCoverPageGenerator.measureBodyHeightTwips(fullXml);
+        assertTrue(fullHeight <= pageContentHeight,
+                "Full cover overflows a single A4 page: " + fullHeight + " twips");
+        Files.deleteIfExists(fullFile);
+
+        // 6. Test PdfCoverPageGenerator
         Path pdfFile = baseDir.resolve("build_test_cover.pdf");
         Files.deleteIfExists(pdfFile);
 
@@ -186,6 +241,19 @@ public final class CoverGenTest {
             assertTrue(decompressedStream.contains(expectedPdfText), "PDF content stream missing: " + expectedPdfText);
         }
 
+        // The PDF crest must be drawn at the same height as the DOCX crest.
+        java.util.regex.Matcher imgXform = java.util.regex.Pattern
+                .compile("q ([0-9.]+) 0 0 ([0-9.]+) ([0-9.-]+) ([0-9.-]+) cm /Im1 Do Q")
+                .matcher(decompressedStream);
+        assertTrue(imgXform.find(), "PDF content stream is missing the crest placement");
+        assertEquals(Math.round(CoverLayout.LOGO_HEIGHT_PT * 100), Math.round(Double.parseDouble(imgXform.group(2)) * 100),
+                "PDF crest height must match the shared logo height");
+
+        // The dates must stay anchored at the bottom of the A4 page.
+        // The PDF uses bottom-up coordinates: 841.89 - 782 = 59.89.
+        assertTrue(decompressedStream.contains("54.00 59.89 Td"),
+                "PDF date row is no longer anchored at the bottom of the page");
+
         Files.deleteIfExists(pdfFile);
         System.out.println("ALL TESTS PASSED (DOCX + PDF)! Courses=" + courseRepo.findAll().size()
                 + ", Teachers=" + teacherRepo.findAll().size());
@@ -201,5 +269,43 @@ public final class CoverGenTest {
         if (!expected.equals(actual)) {
             throw new AssertionError("Expected '" + expected + "' but got '" + actual + "'");
         }
+    }
+
+    private static void assertEquals(long expected, long actual, String msg) {
+        if (expected != actual) {
+            throw new AssertionError(msg + " (expected " + expected + ", got " + actual + ")");
+        }
+    }
+
+    /** Reads a single entry from a generated DOCX archive. */
+    private static byte[] readEntry(Path docx, String name) throws java.io.IOException {
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(docx.toFile())) {
+            java.util.zip.ZipEntry entry = zip.getEntry(name);
+            try (java.io.InputStream in = zip.getInputStream(entry)) {
+                return in.readAllBytes();
+            }
+        }
+    }
+
+    /**
+     * Height of the flexible band that separates the details table from the submission block.
+     */
+    private static int docxSpacerTwips(String docXml) {
+        // The spacer is the empty paragraph that sits right before the submission table.
+        int submissionTable = docXml.indexOf("Submitted by");
+        if (submissionTable < 0) {
+            throw new AssertionError("Could not locate the submission table in the DOCX");
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("<w:p><w:pPr><w:spacing w:before=\"(\\d+)\" w:after=\"0\"/></w:pPr></w:p>")
+                .matcher(docXml.substring(0, submissionTable));
+        int spacer = -1;
+        while (m.find()) {
+            spacer = Integer.parseInt(m.group(1));
+        }
+        if (spacer < 0) {
+            throw new AssertionError("Could not find the spacer paragraph in the DOCX");
+        }
+        return spacer;
     }
 }

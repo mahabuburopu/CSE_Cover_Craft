@@ -1,5 +1,6 @@
 package com.ruet.covergen.ui;
 
+import com.ruet.covergen.layout.CoverLayout;
 import com.ruet.covergen.model.CoverPageData;
 import com.ruet.covergen.model.StudentInfo;
 import com.ruet.covergen.model.Teacher;
@@ -124,13 +125,13 @@ public class CoverPreviewPanel extends JPanel {
         y = drawCentered(g2, "Heaven's Light is Our Guide", mottoFont, y);
         y += 8;
 
-        // Logo (2.35 in = 169 pt)
+        // Crest (sized from the shared layout metrics, mirroring the PDF renderer)
         if (logoImage != null) {
-            int logoH = 169;
+            int logoH = Math.round(CoverLayout.LOGO_HEIGHT_PT);
             int logoW = (int) Math.round((double) logoImage.getWidth() / logoImage.getHeight() * logoH);
             int logoX = (VIRTUAL_WIDTH - logoW) / 2;
             g2.drawImage(logoImage, logoX, y, logoW, logoH, null);
-            y += logoH + 20;
+            y += logoH + Math.round(CoverLayout.LOGO_GAP_PT);
         } else {
             y += 130;
         }

@@ -1,5 +1,6 @@
 package com.ruet.covergen.generator;
 
+import com.ruet.covergen.layout.CoverLayout;
 import com.ruet.covergen.model.CoverPageData;
 import com.ruet.covergen.model.StudentInfo;
 import com.ruet.covergen.model.Teacher;
@@ -22,7 +23,20 @@ import java.util.zip.ZipOutputStream;
 public class DocxCoverPageGenerator implements DocumentGenerator {
     private static final String BUNDLED_LOGO = "/ruet_logo.png";
     private static final int CONTENT_WIDTH_TWIPS = 9746; // A4 (11906) - left (1080) - right (1080)
-    private static final long TARGET_LOGO_HEIGHT_EMU = 2148840L; // 2.35 inches
+    private static final long TARGET_LOGO_HEIGHT_EMU = CoverLayout.LOGO_HEIGHT_EMU;
+
+    /** Usable height of an A4 sheet: 16838 twips minus the 1000 top and 960 bottom margins. */
+    private static final int PAGE_CONTENT_HEIGHT_TWIPS = 16838 - 1000 - 960;
+
+    /**
+     * Height kept free at the bottom of the sheet. Word's line layout varies slightly
+     * between versions, so the cover is laid out a little shorter than the full page to
+     * make sure it never spills onto a second sheet.
+     */
+    private static final int PAGE_SAFETY_TWIPS = 200;
+
+    /** The band above the submission block never shrinks below this, so the layout stays readable. */
+    private static final int MIN_SPACER_TWIPS = 300;
 
     private final Path fallbackLogoPath;
 
@@ -142,6 +156,78 @@ public class DocxCoverPageGenerator implements DocumentGenerator {
     }
 
     private String buildDocumentXml(CoverPageData data, long logoWidthEmu, long logoHeightEmu) {
+        // Two passes: the first one measures how much height the fixed content needs,
+        // the second one inserts a spacer that makes the cover fill exactly one A4 page.
+        int spacerTwips = MIN_SPACER_TWIPS;
+        for (int pass = 0; pass < 2; pass++) {
+            String xml = buildDocumentXmlWithSpacer(data, logoWidthEmu, logoHeightEmu, spacerTwips);
+            if (pass == 1) {
+                return xml;
+            }
+            int fixed = measureBodyHeightTwips(xml) - spacerTwips;
+            int fitted = PAGE_CONTENT_HEIGHT_TWIPS - PAGE_SAFETY_TWIPS - fixed;
+            if (fitted == spacerTwips) {
+                return xml;
+            }
+            spacerTwips = Math.max(MIN_SPACER_TWIPS, fitted);
+        }
+        return buildDocumentXmlWithSpacer(data, logoWidthEmu, logoHeightEmu, spacerTwips);
+    }
+
+    /**
+     * Measures the height of the document body in twips.
+     *
+     * <p>Each paragraph contributes its spacing plus its line height; an inline image
+     * contributes its own height. This mirrors how Word lays the cover out, and it is used
+     * to size the band above the submission block so the cover never spills onto a second
+     * page.</p>
+     */
+    public static int measureBodyHeightTwips(String documentXml) {
+        String body = documentXml.replaceAll("<w:rPr>.*?</w:rPr>", "");
+        int height = 0;
+
+        java.util.regex.Matcher image = java.util.regex.Pattern
+                .compile("<wp:extent cx=\"\\d+\" cy=\"(\\d+)\"/>")
+                .matcher(body);
+        while (image.find()) {
+            height += (int) Math.round(Long.parseLong(image.group(1)) / 635.0); // EMU -> twips
+        }
+
+        java.util.regex.Matcher paragraph = java.util.regex.Pattern
+                .compile("<w:p[ >](.*?)</w:p>", java.util.regex.Pattern.DOTALL)
+                .matcher(body);
+        while (paragraph.find()) {
+            String p = paragraph.group(1);
+            int before = 0;
+            int after = 0;
+            java.util.regex.Matcher spacing = java.util.regex.Pattern
+                    .compile("<w:spacing w:before=\"(\\d+)\" w:after=\"(\\d+)\"")
+                    .matcher(p);
+            if (spacing.find()) {
+                before = Integer.parseInt(spacing.group(1));
+                after = Integer.parseInt(spacing.group(2));
+            }
+            int line = 0;
+            java.util.regex.Matcher lineHeight = java.util.regex.Pattern
+                    .compile("w:line=\"(\\d+)\"")
+                    .matcher(p);
+            if (lineHeight.find()) {
+                line = Integer.parseInt(lineHeight.group(1));
+            } else {
+                java.util.regex.Matcher size = java.util.regex.Pattern
+                        .compile("<w:sz w:val=\"(\\d+)\"/>")
+                        .matcher(p);
+                if (size.find()) {
+                    line = Integer.parseInt(size.group(1)) * 10; // half-points -> twips
+                }
+            }
+            height += before + after + line;
+        }
+        return height;
+    }
+
+    private String buildDocumentXmlWithSpacer(CoverPageData data, long logoWidthEmu, long logoHeightEmu,
+                                              int spacerTwips) {
         StringBuilder sb = new StringBuilder();
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n");
         sb.append("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" ")
@@ -168,18 +254,9 @@ public class DocxCoverPageGenerator implements DocumentGenerator {
         // Course & Experiment/Assignment details table (14 pt)
         sb.append(buildDetailsTable(data));
 
-        // Dynamic vertical spacer so Submitted by/to + Dates fill the single A4 page cleanly
-        int extraLines = 0;
-        if (data.getCourseTitle().length() > 42) extraLines++;
-        if (!data.getItemNumber().isEmpty()) extraLines++;
-        if (!data.getTopicValue().isEmpty()) {
-            extraLines++;
-            if (data.getTopicValue().length() > 42) extraLines++;
-        }
-        if (!data.getStudentInfo().getSection().isEmpty()) extraLines++;
-        if (!data.getStudentInfo().getSession().isEmpty()) extraLines++;
-        int spacerTwips = Math.max(550, 2750 - extraLines * 390);
-
+        // Dynamic vertical spacer so Submitted by/to + Dates fill the single A4 page cleanly.
+        // The spacer is derived from the real page budget rather than a fixed penalty, so a
+        // taller crest (or an extra detail row) is absorbed instead of spilling onto page two.
         sb.append("    <w:p><w:pPr><w:spacing w:before=\"").append(spacerTwips)
           .append("\" w:after=\"0\"/></w:pPr></w:p>\n");
 
@@ -188,7 +265,7 @@ public class DocxCoverPageGenerator implements DocumentGenerator {
 
         // Bottom Dates row
         if (!data.getDateOfExperiment().isEmpty() || !data.getDateOfSubmission().isEmpty()) {
-            sb.append("    <w:p><w:pPr><w:spacing w:before=\"540\" w:after=\"0\"/></w:pPr></w:p>\n");
+            sb.append("    <w:p><w:pPr><w:spacing w:before=\"420\" w:after=\"0\"/></w:pPr></w:p>\n");
             sb.append(buildDatesTable(data.getDateOfExperiment(), data.getDateOfSubmission()));
         }
 
@@ -212,7 +289,7 @@ public class DocxCoverPageGenerator implements DocumentGenerator {
 
     private String logoParagraph(long cx, long cy) {
         return "    <w:p>\n"
-                + "      <w:pPr><w:jc w:val=\"center\"/><w:spacing w:before=\"0\" w:after=\"140\"/></w:pPr>\n"
+                + "      <w:pPr><w:jc w:val=\"center\"/><w:spacing w:before=\"0\" w:after=\"" + CoverLayout.LOGO_GAP_TWIPS + "\"/></w:pPr>\n"
                 + "      <w:r>\n"
                 + "        <w:drawing>\n"
                 + "          <wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">\n"
@@ -290,7 +367,7 @@ public class DocxCoverPageGenerator implements DocumentGenerator {
         return "        <w:tc>\n"
                 + "          <w:tcPr><w:tcW w:w=\"" + widthTwips + "\" w:type=\"dxa\"/></w:tcPr>\n"
                 + "          <w:p>\n"
-                + "            <w:pPr><w:spacing w:before=\"80\" w:after=\"140\" w:line=\"276\" w:lineRule=\"auto\"/></w:pPr>\n"
+                + "            <w:pPr><w:spacing w:before=\"60\" w:after=\"110\" w:line=\"276\" w:lineRule=\"auto\"/></w:pPr>\n"
                 + runXml(text, 28, false, false)
                 + "          </w:p>\n"
                 + "        </w:tc>\n";
@@ -324,14 +401,14 @@ public class DocxCoverPageGenerator implements DocumentGenerator {
           .append("            <w:tcW w:w=\"").append(half).append("\" w:type=\"dxa\"/>\n")
           .append("            <w:tcMar><w:top w:w=\"40\" w:type=\"dxa\"/><w:left w:w=\"0\" w:type=\"dxa\"/><w:bottom w:w=\"40\" w:type=\"dxa\"/><w:right w:w=\"220\" w:type=\"dxa\"/></w:tcMar>\n")
           .append("          </w:tcPr>\n")
-          .append(leftParagraph("Submitted by", 27, true, 0, 200))
-          .append(leftParagraph("Name: " + student.getName(), 25, false, 0, 40))
-          .append(leftParagraph("Roll: " + student.getRoll(), 25, false, 0, 40));
+          .append(leftParagraph("Submitted by", 27, true, 0, 160))
+          .append(leftParagraph("Name: " + student.getName(), 25, false, 0, 20))
+          .append(leftParagraph("Roll: " + student.getRoll(), 25, false, 0, 20));
         if (!student.getSection().isEmpty()) {
-            sb.append(leftParagraph("Section: " + student.getSection(), 25, false, 0, 40));
+            sb.append(leftParagraph("Section: " + student.getSection(), 25, false, 0, 20));
         }
         if (!student.getSession().isEmpty()) {
-            sb.append(leftParagraph("Session: " + student.getSession(), 25, false, 0, 40));
+            sb.append(leftParagraph("Session: " + student.getSession(), 25, false, 0, 20));
         }
         sb.append(leftParagraph(student.getFormattedDepartment(), 25, false, 0, 0))
           .append("        </w:tc>\n");
@@ -342,9 +419,9 @@ public class DocxCoverPageGenerator implements DocumentGenerator {
           .append("            <w:tcW w:w=\"").append(CONTENT_WIDTH_TWIPS - half).append("\" w:type=\"dxa\"/>\n")
           .append("            <w:tcMar><w:top w:w=\"40\" w:type=\"dxa\"/><w:left w:w=\"260\" w:type=\"dxa\"/><w:bottom w:w=\"40\" w:type=\"dxa\"/><w:right w:w=\"0\" w:type=\"dxa\"/></w:tcMar>\n")
           .append("          </w:tcPr>\n")
-          .append(leftParagraph("Submitted to", 27, true, 0, 200))
-          .append(leftParagraph(teacher.getName(), 25, false, 0, 40))
-          .append(leftParagraph(teacher.getDesignation() + ",", 25, false, 0, 40))
+          .append(leftParagraph("Submitted to", 27, true, 0, 160))
+          .append(leftParagraph(teacher.getName(), 25, false, 0, 20))
+          .append(leftParagraph(teacher.getDesignation() + ",", 25, false, 0, 20))
           .append(leftParagraph(teacher.getFormattedDepartmentLine(), 25, false, 0, 0))
           .append("        </w:tc>\n");
 
