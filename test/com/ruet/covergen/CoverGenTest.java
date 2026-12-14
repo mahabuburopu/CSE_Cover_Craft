@@ -167,6 +167,18 @@ public final class CoverGenTest {
         assertTrue(docxSpacerTwips(docXml) > 0,
                 "The submission block must be separated from the details table");
 
+        // The department name sits on the line directly under the university name.
+        String universityText = "RAJSHAHI UNIVERSITY OF ENGINEERING &amp; TECHNOLOGY";
+        int universityAt = docXml.indexOf(universityText);
+        assertTrue(universityAt >= 0, "The university name is missing from the cover page");
+        int departmentAt = docXml.indexOf("Department of Computer Science and Engineering");
+        assertTrue(departmentAt >= 0, "The department line is missing from the cover page");
+        assertTrue(departmentAt > universityAt,
+                "The department line must come after the university name");
+        String between = docXml.substring(universityAt, departmentAt);
+        assertTrue(between.indexOf("LAB REPORT") < 0,
+                "The department line must sit directly under the university name");
+
         // 5. The fullest cover must also fit on one sheet: every detail row populated,
         //    a Section and a Session, and the longest possible course title.
         Path fullFile = baseDir.resolve("build_test_cover_full.docx");

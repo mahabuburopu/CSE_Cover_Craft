@@ -204,7 +204,15 @@ public class PdfCoverPageGenerator implements DocumentGenerator {
 
         // University Header (16 pt bold)
         drawCenteredText(sb, data.getUniversityHeader(), "F2", 16f, topDownY);
-        topDownY += 56f;
+        topDownY += 26f;
+
+        // Department line (14 pt bold) directly under the university name
+        String deptHeader = data.getDepartmentHeader();
+        if (deptHeader != null && !deptHeader.isEmpty()) {
+            drawCenteredText(sb, deptHeader, "F2", 14f, topDownY);
+            topDownY += 26f;
+        }
+        topDownY += 4f;
 
         // Document Type (17 pt bold underlined)
         String docType = data.getDocumentType().isEmpty() ? "LAB REPORT" : data.getDocumentType();

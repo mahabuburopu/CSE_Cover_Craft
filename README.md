@@ -6,8 +6,8 @@ The students of RUET CSE can easyly make their own cover page as their wish with
 - **Cover page generator** — a single-page A4 RUET Lab Report / Assignment cover page, exported as
   Word (`.docx`) or PDF. The crest size and the vertical rhythm are shared by the DOCX renderer, the
   PDF renderer and the live Swing preview through `layout/CoverLayout.java`, so the preview always
-  matches the exported document. The university name at the top of the page already says which
-  department the report belongs to, so the department is not repeated anywhere else on the page.
+  matches the exported document. The university name is followed by the department name on the next
+  line, and the teacher's own department is shown separately in the *Submitted to* block.
 - **File attachment** — pick one or more existing files (`.docx` or `.pdf`) to merge the cover page into.
   The attached files are not previewed: they are merged as they are, so the crest, the headers, the
   tables and the page breaks stay exactly where the original documents put them.

@@ -243,10 +243,14 @@ public class DocxCoverPageGenerator implements DocumentGenerator {
         // Logo
         sb.append(logoParagraph(logoWidthEmu, logoHeightEmu));
 
-        // University Header (16 pt bold). The department line that used to sit under the
-        // university name is gone, so the space it took is kept here and the document type
-        // stays exactly where it was.
-        sb.append(centeredParagraph(data.getUniversityHeader(), 32, true, false, 60, 540));
+        // University Header (16 pt bold)
+        sb.append(centeredParagraph(data.getUniversityHeader(), 32, true, false, 60, 300));
+
+        // Department line (14 pt bold) directly under the university name
+        String deptHeader = data.getDepartmentHeader();
+        if (deptHeader != null && !deptHeader.isEmpty()) {
+            sb.append(centeredParagraph(deptHeader, 28, true, false, 0, 300));
+        }
 
         // Document Type (17 pt bold underlined)
         String docType = data.getDocumentType().isEmpty() ? "LAB REPORT" : data.getDocumentType();

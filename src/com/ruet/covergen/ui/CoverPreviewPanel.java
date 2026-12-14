@@ -147,6 +147,13 @@ public class CoverPreviewPanel extends JPanel {
         // University Header (16 pt bold)
         Font uniFont = new Font("Times New Roman", Font.BOLD, 16);
         y = drawCentered(g2, data.getUniversityHeader(), uniFont, y);
+
+        // Department line (14 pt bold) directly under the university name
+        String deptHeader = data.getDepartmentHeader();
+        if (deptHeader != null && !deptHeader.isEmpty()) {
+            Font deptFont = new Font("Times New Roman", Font.BOLD, 14);
+            y = drawCentered(g2, deptHeader, deptFont, y);
+        }
         y += 38;
 
         // Underlined Document Type (17 pt bold underlined)
