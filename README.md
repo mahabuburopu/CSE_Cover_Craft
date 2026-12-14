@@ -25,6 +25,35 @@ The students of RUET CSE can easyly make their own cover page as their wish with
   files and writes the result under the first file's own file name. The original files are never
   overwritten: when the target would collide with one of them, a `_with_cover` suffix is used.
 
+## Download and install
+
+The release ZIP needs nothing but Windows - **no Git, no JDK and no Java installation** are
+required. The Java runtime is bundled inside the ZIP.
+
+1. Open the **Releases** page of the repository on GitHub.
+2. Download **`CSE Cover Craft.zip`**.
+3. Extract the ZIP (Windows extracts it into a `CSE Cover Craft` folder).
+
+Then pick either journey:
+
+### Option 1 - portable (no installation)
+
+Double-click **`CSE Cover Craft.exe`** inside the extracted `CSE Cover Craft` folder. The program
+starts straight away. Keep the folder wherever you like, and move it whenever you want - the whole
+folder is the program.
+
+### Option 2 - install it
+
+Double-click **`Install CSE Cover Craft.exe`** inside the same folder. The setup window lets you:
+
+- pick the folder to install into (`Browse...` opens a folder chooser),
+- create a **desktop shortcut** (on by default),
+- add it to the **Start Menu** (on by default).
+
+Press **Install** and wait for the progress bar to finish. The installed folder then holds only the
+application itself - the setup program is not copied - and the shortcuts point at the installed
+`CSE Cover Craft.exe`.
+
 ## Build and run
 
 ```
@@ -32,10 +61,16 @@ run.bat              # compile into out_app\ and launch the GUI
 test.bat             # compile and run all five test suites
 build_jar.bat        # package the app as CSE_Cover_Craft.jar
 create_shortcut.bat  # put a "CSE Cover Craft" shortcut on the desktop
+build_exe.bat        # build the whole Windows release into release\
 ```
 
 The application is pure Java with **no external dependencies** — the PDF parser, the PDF merger, the
 DOCX merger and the document renderers are implemented from scratch on top of the JDK.
+
+`build_exe.bat` needs a JDK 17+ on the machine (only to build; the produced release does not). It
+trims a runtime with `jlink`, packages it with `jpackage`, adds the setup program, merges the two
+into one folder and writes `release\CSE Cover Craft.zip`, which is the file uploaded to the GitHub
+Release.
 
 ## Layout
 
@@ -45,4 +80,5 @@ DOCX merger and the document renderers are implemented from scratch on top of th
 | `src/com/ruet/covergen/layout/` | Shared cover page metrics |
 | `src/com/ruet/covergen/merge/` | PDF parsing/merging, DOCX merging, report attachment |
 | `src/com/ruet/covergen/ui/` | Swing window, cover preview and the attached files table |
+| `packaging/setup/` | The `CSE Cover Craft Setup` installer window (Swing) |
 | `test/com/ruet/covergen/` | `CoverGenTest` (cover page), `MergeTest` (attachment and merge), `PdfTextTest` (CID font decoding), `PdfPreviewTest` (PDF preview) and `DocxPreviewTest` (Word preview) |

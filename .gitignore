@@ -6,6 +6,15 @@ build_merge_test/
 build_pdf_text_test/
 build_pdf_preview_test/
 
+# Packaging build output
+build_runtime/
+build_setup/
+build_probe/
+dist/
+dist_setup/
+release/
+*.zip
+
 # Temporary verification files
 tmp_verify/
 tmp_shot/
