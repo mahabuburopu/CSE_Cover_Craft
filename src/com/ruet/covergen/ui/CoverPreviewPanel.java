@@ -147,12 +147,7 @@ public class CoverPreviewPanel extends JPanel {
         // University Header (16 pt bold)
         Font uniFont = new Font("Times New Roman", Font.BOLD, 16);
         y = drawCentered(g2, data.getUniversityHeader(), uniFont, y);
-        y += 8;
-
-        // Department Header (13.5 pt)
-        Font deptFont = new Font("Times New Roman", Font.PLAIN, 14);
-        y = drawCentered(g2, data.getDepartmentHeader(), deptFont, y);
-        y += 30;
+        y += 38;
 
         // Underlined Document Type (17 pt bold underlined)
         Font docTypeBase = new Font("Times New Roman", Font.BOLD, 17);
@@ -203,7 +198,8 @@ public class CoverPreviewPanel extends JPanel {
         if (!s.getSession().isEmpty()) {
             leftEndY = drawWrapped(g2, "Session: " + s.getSession(), marginX, leftEndY, colMaxW, 17);
         }
-        leftEndY = drawWrapped(g2, s.getFormattedDepartment(), marginX, leftEndY, colMaxW, 17);
+        // The student's department is not printed: the university name at the top of the
+        // page already says which department this cover page belongs to.
 
         Teacher t = data.getTeacher();
         int rightEndY = subY;

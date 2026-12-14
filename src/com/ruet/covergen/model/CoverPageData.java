@@ -7,7 +7,6 @@ import java.util.Objects;
  */
 public final class CoverPageData {
     private final String universityHeader;
-    private final String departmentHeader;
     private final String documentType;
     private final String courseNo;
     private final String courseTitle;
@@ -22,7 +21,6 @@ public final class CoverPageData {
 
     private CoverPageData(Builder builder) {
         this.universityHeader = builder.universityHeader;
-        this.departmentHeader = builder.departmentHeader;
         this.documentType = builder.documentType;
         this.courseNo = builder.courseNo;
         this.courseTitle = builder.courseTitle;
@@ -37,7 +35,6 @@ public final class CoverPageData {
     }
 
     public String getUniversityHeader() { return universityHeader; }
-    public String getDepartmentHeader() { return departmentHeader; }
     public String getDocumentType() { return documentType; }
     public String getCourseNo() { return courseNo; }
     public String getCourseTitle() { return courseTitle; }
@@ -56,7 +53,6 @@ public final class CoverPageData {
 
     public static final class Builder {
         private String universityHeader = "RAJSHAHI UNIVERSITY OF ENGINEERING & TECHNOLOGY";
-        private String departmentHeader = "DEPARTMENT OF COMPUTER SCIENCE & ENGINEERING";
         private String documentType = "LAB REPORT";
         private String courseNo = "";
         private String courseTitle = "";
@@ -71,11 +67,6 @@ public final class CoverPageData {
 
         public Builder universityHeader(String val) {
             this.universityHeader = safe(val);
-            return this;
-        }
-
-        public Builder departmentHeader(String val) {
-            this.departmentHeader = safe(val);
             return this;
         }
 

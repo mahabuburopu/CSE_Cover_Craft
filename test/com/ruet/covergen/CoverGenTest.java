@@ -71,13 +71,12 @@ public final class CoverGenTest {
         // 3. Test DocxCoverPageGenerator with Session & scaled fonts
         CoverPageData sample = CoverPageData.builder()
                 .universityHeader("RAJSHAHI UNIVERSITY OF ENGINEERING & TECHNOLOGY")
-                .departmentHeader("DEPARTMENT OF COMPUTER SCIENCE & ENGINEERING")
                 .documentType("LAB REPORT")
                 .courseNo(cse2206.get().getPrintedCode())
                 .courseTitle(cse2206.get().getTitle())
                 .itemLabel("Experiment no")
                 .itemNumber("02")
-                .studentInfo(new StudentInfo("Md. Mahabubur Rahman Raihan", "2403027", "A", "2024-25", "COMPUTER SCIENCE & ENGINEERING"))
+                .studentInfo(new StudentInfo("Md. Mahabubur Rahman Raihan", "2403027", "A", "2024-25"))
                 .teacher(sadia)
                 .dateOfExperiment("02/12/2026")
                 .dateOfSubmission("09/12/2026")
@@ -174,7 +173,6 @@ public final class CoverGenTest {
         Files.deleteIfExists(fullFile);
         CoverPageData full = CoverPageData.builder()
                 .universityHeader("RAJSHAHI UNIVERSITY OF ENGINEERING & TECHNOLOGY")
-                .departmentHeader("DEPARTMENT OF COMPUTER SCIENCE & ENGINEERING")
                 .documentType("LAB REPORT")
                 .courseNo("CSE 2206")
                 .courseTitle("Microprocessors, Microcontrollers and Assembly Language Sessional")
@@ -183,7 +181,7 @@ public final class CoverGenTest {
                 .topicLabel("Experiment name")
                 .topicValue("Arithmetic and Logical Instructions")
                 .studentInfo(new StudentInfo("Md. Mahabubur Rahman Raihan", "2403027", "A",
-                        "2024-25", "COMPUTER SCIENCE & ENGINEERING"))
+                        "2024-25"))
                 .teacher(new Teacher("Sadia Zaman Mishu", "Assistant Professor", "Computer Science & Engineering"))
                 .dateOfExperiment("02/12/2026")
                 .dateOfSubmission("09/12/2026")

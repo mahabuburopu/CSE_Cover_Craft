@@ -103,7 +103,6 @@ public class CoverPageFrame extends JFrame {
     private final JTextField teacherDeptField = new JTextField(22);
 
     // Student fields
-    private final JTextField studentDeptField = new JTextField("COMPUTER SCIENCE & ENGINEERING", 24);
     private final JTextField studentNameField = new JTextField(24);
     private final JTextField studentRollField = new JTextField(14);
     private final JComboBox<String> studentSectionCombo = new JComboBox<>(new String[]{"", "A", "B", "C"});
@@ -389,13 +388,12 @@ public class CoverPageFrame extends JFrame {
         JPanel panel = createSectionPanel("3. Submitted By (Student Info)");
         GridBagConstraints gbc = baseGbc();
 
-        addLabeledRow(panel, gbc, 0, "Department Header:", studentDeptField);
-        addLabeledRow(panel, gbc, 1, "Student Name:", studentNameField);
-        addLabeledRow(panel, gbc, 2, "Student Roll:", studentRollField);
+        addLabeledRow(panel, gbc, 0, "Student Name:", studentNameField);
+        addLabeledRow(panel, gbc, 1, "Student Roll:", studentRollField);
 
         studentSectionCombo.setEditable(true);
         studentSectionCombo.setToolTipText("Choose A, B, C, leave blank to omit, or type any custom section");
-        addLabeledRow(panel, gbc, 3, "Section:", studentSectionCombo);
+        addLabeledRow(panel, gbc, 2, "Section:", studentSectionCombo);
 
         JPanel sessionRow = new JPanel(new BorderLayout(6, 0));
         studentSessionField.setToolTipText("e.g. 2024-25");
@@ -404,7 +402,7 @@ public class CoverPageFrame extends JFrame {
         saveProfileBtn.setToolTipText("Remember my Name, Roll, Section, Session, and Department for future launches");
         saveProfileBtn.addActionListener(e -> onSaveProfile());
         sessionRow.add(saveProfileBtn, BorderLayout.EAST);
-        addLabeledRow(panel, gbc, 4, "Session:", sessionRow);
+        addLabeledRow(panel, gbc, 3, "Session:", sessionRow);
 
         return panel;
     }
@@ -631,9 +629,6 @@ public class CoverPageFrame extends JFrame {
 
             // Load saved student profile
             StudentInfo saved = profileStore.load();
-            if (!saved.getDepartment().isEmpty()) {
-                studentDeptField.setText(saved.getDepartment());
-            }
             studentNameField.setText(saved.getName());
             studentRollField.setText(saved.getRoll());
             studentSectionCombo.setSelectedItem(saved.getSection());
@@ -809,7 +804,7 @@ public class CoverPageFrame extends JFrame {
         for (JTextField field : new JTextField[]{
                 courseTitleField, itemNumberField, topicLabelField, topicValueField,
                 teacherNameField, teacherDesignationField, teacherDeptField,
-                studentDeptField, studentNameField, studentRollField, studentSessionField,
+                studentNameField, studentRollField, studentSessionField,
                 dateOfExperimentField, dateOfSubmissionField
         }) {
             field.getDocument().addDocumentListener(previewUpdater);
@@ -833,17 +828,11 @@ public class CoverPageFrame extends JFrame {
     }
 
     private CoverPageData buildCoverPageData() {
-        String deptRaw = studentDeptField.getText().trim();
-        String deptHeader = deptRaw.toUpperCase().startsWith("DEPARTMENT OF")
-                ? deptRaw.toUpperCase()
-                : "DEPARTMENT OF " + deptRaw.toUpperCase();
-
         StudentInfo student = new StudentInfo(
                 studentNameField.getText(),
                 studentRollField.getText(),
                 getSectionText(),
-                studentSessionField.getText(),
-                studentDeptField.getText()
+                studentSessionField.getText()
         );
 
         Teacher teacher = new Teacher(
@@ -854,7 +843,6 @@ public class CoverPageFrame extends JFrame {
 
         return CoverPageData.builder()
                 .universityHeader("RAJSHAHI UNIVERSITY OF ENGINEERING & TECHNOLOGY")
-                .departmentHeader(deptHeader)
                 .documentType(getDocTypeText())
                 .courseNo(courseNoField.getText())
                 .courseTitle(courseTitleField.getText())
@@ -924,8 +912,7 @@ public class CoverPageFrame extends JFrame {
                 studentNameField.getText(),
                 studentRollField.getText(),
                 getSectionText(),
-                studentSessionField.getText(),
-                studentDeptField.getText()
+                studentSessionField.getText()
         );
         try {
             profileStore.save(info);

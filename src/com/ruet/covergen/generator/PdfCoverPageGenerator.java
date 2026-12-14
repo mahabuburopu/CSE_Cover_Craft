@@ -204,11 +204,7 @@ public class PdfCoverPageGenerator implements DocumentGenerator {
 
         // University Header (16 pt bold)
         drawCenteredText(sb, data.getUniversityHeader(), "F2", 16f, topDownY);
-        topDownY += 22f;
-
-        // Department Header (13.5 pt)
-        drawCenteredText(sb, data.getDepartmentHeader(), "F1", 13.5f, topDownY);
-        topDownY += 34f;
+        topDownY += 56f;
 
         // Document Type (17 pt bold underlined)
         String docType = data.getDocumentType().isEmpty() ? "LAB REPORT" : data.getDocumentType();
@@ -254,7 +250,8 @@ public class PdfCoverPageGenerator implements DocumentGenerator {
         if (!s.getSession().isEmpty()) {
             leftEndY = drawWrappedText(sb, "Session: " + s.getSession(), "F1", 12.5f, MARGIN_X, leftEndY, colMaxW, 17f);
         }
-        leftEndY = drawWrappedText(sb, s.getFormattedDepartment(), "F1", 12.5f, MARGIN_X, leftEndY, colMaxW, 17f);
+        // The student's department is not printed: the university name at the top of the
+        // page already says which department this cover page belongs to.
 
         Teacher t = data.getTeacher();
         float rightEndY = subY;

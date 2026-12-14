@@ -8,9 +8,13 @@ build_pdf_preview_test/
 
 # Temporary verification files
 tmp_verify/
+tmp_shot/
 sources.txt
 test_sources.txt
 
 # Generated documents
 *.docx
 *.pdf
+
+# Old builds kept under a previous name
+RUETCoverPageGenerator.jar

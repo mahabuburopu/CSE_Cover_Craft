@@ -243,9 +243,10 @@ public class DocxCoverPageGenerator implements DocumentGenerator {
         // Logo
         sb.append(logoParagraph(logoWidthEmu, logoHeightEmu));
 
-        // University & Department Header (16 pt bold, 13.5 pt regular)
-        sb.append(centeredParagraph(data.getUniversityHeader(), 32, true, false, 60, 100));
-        sb.append(centeredParagraph(data.getDepartmentHeader(), 27, false, false, 0, 440));
+        // University Header (16 pt bold). The department line that used to sit under the
+        // university name is gone, so the space it took is kept here and the document type
+        // stays exactly where it was.
+        sb.append(centeredParagraph(data.getUniversityHeader(), 32, true, false, 60, 540));
 
         // Document Type (17 pt bold underlined)
         String docType = data.getDocumentType().isEmpty() ? "LAB REPORT" : data.getDocumentType();
@@ -410,8 +411,9 @@ public class DocxCoverPageGenerator implements DocumentGenerator {
         if (!student.getSession().isEmpty()) {
             sb.append(leftParagraph("Session: " + student.getSession(), 25, false, 0, 20));
         }
-        sb.append(leftParagraph(student.getFormattedDepartment(), 25, false, 0, 0))
-          .append("        </w:tc>\n");
+        // The student's department is not printed: the university name at the top of the
+        // page already says which department this cover page belongs to.
+        sb.append("        </w:tc>\n");
 
         // Right Cell: Submitted to
         sb.append("        <w:tc>\n")

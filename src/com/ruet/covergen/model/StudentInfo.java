@@ -2,28 +2,30 @@ package com.ruet.covergen.model;
 
 /**
  * Encapsulates student identity details shown under "Submitted by".
+ *
+ * <p>The student carries no department: the university name at the top of the cover page
+ * already says which department the report belongs to, so printing it again under the
+ * session would only repeat itself.</p>
  */
 public final class StudentInfo {
     private final String name;
     private final String roll;
     private final String section;
     private final String session;
-    private final String department;
 
-    public StudentInfo(String name, String roll, String section, String session, String department) {
+    public StudentInfo(String name, String roll, String section, String session) {
         this.name = safeTrim(name);
         this.roll = safeTrim(roll);
         this.section = safeTrim(section);
         this.session = safeTrim(session);
-        this.department = safeTrim(department);
     }
 
-    public StudentInfo(String name, String roll, String session, String department) {
-        this(name, roll, "", session, department);
+    public StudentInfo(String name, String roll, String session) {
+        this(name, roll, "", session);
     }
 
-    public StudentInfo(String name, String roll, String department) {
-        this(name, roll, "", "", department);
+    public StudentInfo(String name, String roll) {
+        this(name, roll, "", "");
     }
 
     public String getName() {
@@ -40,20 +42,6 @@ public final class StudentInfo {
 
     public String getSession() {
         return session;
-    }
-
-    public String getDepartment() {
-        return department;
-    }
-
-    public String getFormattedDepartment() {
-        if (department.isEmpty()) {
-            return "";
-        }
-        if (department.toLowerCase().startsWith("department of")) {
-            return department;
-        }
-        return "Department of " + department;
     }
 
     private static String safeTrim(String value) {

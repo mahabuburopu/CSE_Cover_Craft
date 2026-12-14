@@ -17,16 +17,14 @@ public final class TestData {
     public static CoverPageData cover() {
         return CoverPageData.builder()
                 .universityHeader("RAJSHAHI UNIVERSITY OF ENGINEERING & TECHNOLOGY")
-                .departmentHeader("DEPARTMENT OF COMPUTER SCIENCE & ENGINEERING")
                 .documentType("LAB REPORT")
                 .courseNo("CSE 2206")
                 .courseTitle("Microprocessors, Microcontrollers and Assembly Language Sessional")
                 .itemLabel("Experiment no")
                 .itemNumber("02")
                 .studentInfo(new StudentInfo("Md. Mahabubur Rahman Raihan", "2403027", "A",
-                        "2024-25", "COMPUTER SCIENCE & ENGINEERING"))
-                .teacher(new Teacher("Sadia Zaman Mishu", "Assistant Professor",
-                        "Computer Science & Engineering"))
+                        "2024-25"))
+                .teacher(new Teacher("Sadia Zaman Mishu", "Assistant Professor", "Computer Science & Engineering"))
                 .dateOfExperiment("02/12/2026")
                 .dateOfSubmission("09/12/2026")
                 .build();

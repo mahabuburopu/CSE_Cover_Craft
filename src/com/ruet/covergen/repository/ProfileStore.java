@@ -32,8 +32,7 @@ public class ProfileStore {
                 props.getProperty("name", ""),
                 props.getProperty("roll", ""),
                 props.getProperty("section", ""),
-                props.getProperty("session", "2024-25"),
-                props.getProperty("department", "COMPUTER SCIENCE & ENGINEERING")
+                props.getProperty("session", "2024-25")
         );
     }
 
@@ -44,7 +43,6 @@ public class ProfileStore {
         props.setProperty("roll", info.getRoll());
         props.setProperty("section", info.getSection());
         props.setProperty("session", info.getSession());
-        props.setProperty("department", info.getDepartment());
         try (OutputStream out = Files.newOutputStream(profilePath)) {
             props.store(out, "CSE Cover Craft - Default Student Profile");
         }

@@ -262,15 +262,13 @@ public final class DocxPreviewTest {
     private static com.ruet.covergen.model.CoverPageData sampleCover() {
         return com.ruet.covergen.model.CoverPageData.builder()
                 .universityHeader("RAJSHAHI UNIVERSITY OF ENGINEERING & TECHNOLOGY")
-                .departmentHeader("DEPARTMENT OF COMPUTER SCIENCE & ENGINEERING")
                 .documentType("LAB REPORT")
                 .courseNo("CSE 2206")
                 .courseTitle("Microprocessors, Microcontrollers and Assembly Language Sessional")
                 .itemLabel("Experiment no")
                 .itemNumber("02")
                 .studentInfo(new com.ruet.covergen.model.StudentInfo(
-                        "Md. Mahabubur Rahman Raihan", "2403027", "A", "2024-25",
-                        "COMPUTER SCIENCE & ENGINEERING"))
+                        "Md. Mahabubur Rahman Raihan", "2403027", "A", "2024-25"))
                 .teacher(new com.ruet.covergen.model.Teacher("Sadia Zaman Mishu",
                         "Assistant Professor", "Computer Science & Engineering"))
                 .dateOfExperiment("02/12/2026")
