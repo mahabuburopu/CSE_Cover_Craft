@@ -9,7 +9,8 @@ rem                                                          put a shortcut on t
 rem
 rem The Java runtime is bundled inside the app, so the person who receives the files
 rem does not need Java installed at all. The release is zipped into
-rem "release\CSE Cover Craft.zip", which is what goes onto the GitHub Releases page.
+rem "release\CSE-Cover-Craft-v<version>.zip", which is what goes onto the GitHub
+rem Releases page.
 setlocal
 cd /d "%~dp0"
 
@@ -17,6 +18,10 @@ set "RELEASE=%~dp0release"
 set "RUNTIME=%~dp0build_runtime"
 set "SETUP_BUILD=%~dp0build_setup"
 set "PACKAGING=%~dp0packaging"
+rem The version is part of the zip name so the uploaded asset can be told apart
+rem from older releases, e.g. "CSE-Cover-Craft-v1.0.0.zip".
+set "VERSION=1.0.0"
+set "ZIP=%RELEASE%\CSE-Cover-Craft-v%VERSION%.zip"
 
 rem The jpackage and jlink tools are not always on the PATH, so they are looked for
 rem next to the javac that is on the PATH.
@@ -124,11 +129,11 @@ if not exist "%RELEASE%\CSE Cover Craft\runtime\bin\java.exe" (
 )
 
 echo [7/7] Packaging the release zip...
-if exist "%RELEASE%\CSE Cover Craft.zip" del "%RELEASE%\CSE Cover Craft.zip"
+if exist "%ZIP%" del "%ZIP%"
 rem Compress-Archive is not used here: it prints a long progress bar that drowns the
 rem build log, and it cannot store files larger than 2 GB.
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::CreateFromDirectory('%RELEASE%\CSE Cover Craft', '%RELEASE%\CSE Cover Craft.zip')"
+  "Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::CreateFromDirectory('%RELEASE%\CSE Cover Craft', '%ZIP%')"
 if errorlevel 1 (
     echo Could not create the zip.
     exit /b 1
@@ -141,7 +146,7 @@ echo ==========================================
 echo.
 echo    App   : %RELEASE%\CSE Cover Craft\CSE Cover Craft.exe
 echo    Setup : %RELEASE%\CSE Cover Craft\Install CSE Cover Craft.exe
-echo    Zip   : %RELEASE%\CSE Cover Craft.zip
+echo    Zip   : %ZIP%
 echo.
 echo    Upload the zip to the GitHub Releases page of this repository.
 endlocal

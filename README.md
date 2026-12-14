@@ -34,7 +34,7 @@ required. The Java runtime is bundled inside the ZIP.
 **Direct link:** <https://github.com/mahabuburopu/CSE_Cover_Craft/releases/latest>
 
 1. Open the **Releases** page of the repository on GitHub.
-2. Download **`CSE Cover Craft.zip`**.
+2. Download **`CSE-Cover-Craft-v1.0.0.zip`** (the release asset).
 3. Extract the ZIP (Windows extracts it into a `CSE Cover Craft` folder).
 
 Then pick either journey:
@@ -72,8 +72,8 @@ DOCX merger and the document renderers are implemented from scratch on top of th
 
 `build_exe.bat` needs a JDK 17+ on the machine (only to build; the produced release does not). It
 trims a runtime with `jlink`, packages it with `jpackage`, adds the setup program, merges the two
-into one folder and writes `release\CSE Cover Craft.zip`, which is the file uploaded to the GitHub
-Release.
+into one folder and writes `release\CSE-Cover-Craft-v1.0.0.zip`, which is the file uploaded to the
+GitHub Release.
 
 ## Layout
 
