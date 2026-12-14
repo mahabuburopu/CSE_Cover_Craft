@@ -18,6 +18,7 @@ release/
 # Temporary verification files
 tmp_verify/
 tmp_shot/
+tmp_install_test/
 sources.txt
 test_sources.txt
 

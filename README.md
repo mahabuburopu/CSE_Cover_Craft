@@ -30,6 +30,8 @@ The students of RUET CSE can easyly make their own cover page as their wish with
 The release ZIP needs nothing but Windows - **no Git, no JDK and no Java installation** are
 required. The Java runtime is bundled inside the ZIP.
 
+**Direct link:** <https://github.com/mahabuburopu/RUET_Cover_page_maker/releases/latest>
+
 1. Open the **Releases** page of the repository on GitHub.
 2. Download **`CSE Cover Craft.zip`**.
 3. Extract the ZIP (Windows extracts it into a `CSE Cover Craft` folder).
