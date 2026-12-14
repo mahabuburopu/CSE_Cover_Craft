@@ -1,6 +1,7 @@
 package com.ruet.covergen.ui;
 
 import com.ruet.covergen.generator.DocumentGenerator;
+import com.ruet.covergen.merge.ReportAttachment;
 import com.ruet.covergen.model.Course;
 import com.ruet.covergen.model.CoverPageData;
 import com.ruet.covergen.model.StudentInfo;
@@ -10,10 +11,12 @@ import com.ruet.covergen.repository.ProfileStore;
 import com.ruet.covergen.repository.TeacherRepository;
 
 import javax.imageio.ImageIO;
+import javax.swing.AbstractButton;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -21,6 +24,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
+import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.border.TitledBorder;
@@ -35,12 +39,14 @@ import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Image;
 import java.awt.Insets;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -48,6 +54,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -108,6 +115,16 @@ public class CoverPageFrame extends JFrame {
 
     // Live preview & state
     private final CoverPreviewPanel previewPanel;
+
+    /** The list showing the files the user attached, with their numbers, names and addresses. */
+    private final AttachedFilesPanel attachedFilesPanel = new AttachedFilesPanel();
+
+    /** The reports the user attached, in the order they were attached. */
+    private ReportAttachment.Attachments attachedReports;
+
+    /** Saves the cover page in front of the attached files. */
+    private JButton saveMergedBtn;
+
     private boolean updatingFieldsProgrammatically = false;
     private boolean itemLabelUserEdited = false;
     private File lastSaveDirectory = new File(System.getProperty("user.home"), "Documents");
@@ -118,7 +135,7 @@ public class CoverPageFrame extends JFrame {
                           ProfileStore profileStore,
                           DocumentGenerator docxGenerator,
                           DocumentGenerator pdfGenerator) {
-        super("RUET Cover Page Generator — Word (.docx) & PDF (.pdf)");
+        super("CSE Cover Craft — Word (.docx) & PDF (.pdf)");
         this.courseRepository = courseRepository;
         this.teacherRepository = teacherRepository;
         this.profileStore = profileStore;
@@ -218,8 +235,15 @@ public class CoverPageFrame extends JFrame {
         JButton saveDocxBtn = createSolidButton("Save as Word (.docx)...", new Color(22, 102, 196));
         saveDocxBtn.addActionListener(e -> onSaveDocument("docx"));
 
+        saveMergedBtn = createSolidButton("Save Merged Report...", new Color(22, 138, 96));
+        saveMergedBtn.setToolTipText("Put the cover page in front of the attached files and save it"
+                + " under the first file's own file name");
+        saveMergedBtn.addActionListener(e -> onSaveMergedDocument());
+        saveMergedBtn.setEnabled(false);
+
         exportButtons.add(savePdfBtn);
         exportButtons.add(saveDocxBtn);
+        exportButtons.add(saveMergedBtn);
         actionBar.add(exportButtons, BorderLayout.CENTER);
 
         JPanel leftSide = new JPanel(new BorderLayout());
@@ -227,15 +251,76 @@ public class CoverPageFrame extends JFrame {
         leftSide.add(actionBar, BorderLayout.SOUTH);
 
         JPanel rightSide = new JPanel(new BorderLayout());
-        JLabel previewHeader = new JLabel("  Live A4 Cover Page Preview");
-        previewHeader.setFont(previewHeader.getFont().deriveFont(Font.BOLD, 12f));
-        previewHeader.setBorder(BorderFactory.createEmptyBorder(8, 8, 6, 8));
-        rightSide.add(previewHeader, BorderLayout.NORTH);
-        rightSide.add(previewPanel, BorderLayout.CENTER);
+
+        // The reports can be attached from here so the cover page can be merged in front of them.
+        JPanel attachBar = new JPanel(new BorderLayout(8, 0));
+        attachBar.setBorder(BorderFactory.createEmptyBorder(8, 8, 4, 8));
+
+        JButton attachBtn = new JButton("Attach File (.docx / .pdf)...");
+        attachBtn.setToolTipText("Select an existing file so the cover page can be merged in front of it");
+        attachBtn.addActionListener(e -> onAttachReport());
+
+        JButton removeBtn = new JButton("Remove Selected");
+        removeBtn.setToolTipText("Remove the file that is selected in the attached files list");
+        removeBtn.addActionListener(e -> onRemoveSelected());
+
+        JButton clearBtn = new JButton("Clear All");
+        clearBtn.setToolTipText("Remove every attached file");
+        clearBtn.addActionListener(e -> onClearAll());
+
+        JPanel attachButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        attachButtons.add(attachBtn);
+        attachButtons.add(removeBtn);
+        attachButtons.add(clearBtn);
+        attachBar.add(attachButtons, BorderLayout.WEST);
+        rightSide.add(attachBar, BorderLayout.NORTH);
+
+        // The attached files are listed with their number, name and address below the
+        // preview, so the cover page gets the whole height of the panel and is scaled to
+        // fill it instead of leaving a wide empty margin beside the sheet.
+        JPanel previewStack = new JPanel(new BorderLayout());
+
+        JPanel previewHolder = new JPanel(new BorderLayout());
+        previewHolder.setBackground(new Color(228, 232, 238));
+        previewHolder.add(previewPanel, BorderLayout.CENTER);
+        previewStack.add(previewHolder, BorderLayout.CENTER);
+        previewStack.add(attachedFilesPanel, BorderLayout.SOUTH);
+        rightSide.add(previewStack, BorderLayout.CENTER);
 
         JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, leftSide, rightSide);
+        // The cover page preview keeps a fixed share of the window, so the whole A4 page is
+        // always visible and never pushed out of the window.
+        splitPane.setResizeWeight(0);
+        splitPane.setContinuousLayout(true);
         splitPane.setDividerLocation(660);
-        splitPane.setResizeWeight(0.55);
+        // The divider follows the width of the window, so the preview always has room.
+        splitPane.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                splitPane.setDividerLocation(dividerLocation(splitPane));
+                // The sheet is placed again now that the space has changed.
+                previewPanel.repaint();
+            }
+        });
+        // The divider is set again when the whole window is shown, so the preview gets the
+        // room it needs the first time the application appears.
+        addHierarchyListener(new java.awt.event.HierarchyListener() {
+            @Override
+            public void hierarchyChanged(java.awt.event.HierarchyEvent e) {
+                if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0) {
+                    SwingUtilities.invokeLater(() -> {
+                        splitPane.setDividerLocation(dividerLocation(splitPane));
+                        // The preview must never be wider than the room that is really left,
+                        // otherwise the cover page is drawn outside the window.
+                        int room = Math.max(0, splitPane.getWidth() - splitPane.getDividerLocation());
+                        if (room > 0 && rightSide.getWidth() != room) {
+                            rightSide.setSize(room, rightSide.getHeight());
+                        }
+                        previewPanel.repaint();
+                    });
+                }
+            }
+        });
 
         getContentPane().setLayout(new BorderLayout());
         getContentPane().add(splitPane, BorderLayout.CENTER);
@@ -382,29 +467,96 @@ public class CoverPageFrame extends JFrame {
         return LocalDate.now();
     }
 
+    /**
+     * Builds a button with a solid rounded background and a single, crisp text pass.
+     *
+     * <p>The look-and-feel must not paint the label, because it would draw it a second time
+     * on top of the first one. Two passes are only invisible while the text is fully opaque;
+     * a disabled button uses a translucent colour, and then the two copies of the letters
+     * show through each other and look smeared. Painting the label here, once, keeps the
+     * text clear in every state.</p>
+     */
     private static JButton createSolidButton(String text, Color bg) {
         JButton btn = new JButton(text) {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                Color fill = getModel().isPressed() ? bg.darker()
-                        : getModel().isRollover() ? bg.brighter() : bg;
-                g2.setColor(fill);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 6, 6);
-                g2.dispose();
-                super.paintComponent(g);
+                try {
+                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                            RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                    g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+
+                    Color fill = getModel().isPressed() ? bg.darker()
+                            : getModel().isRollover() ? bg.brighter() : bg;
+                    g2.setColor(fill);
+                    g2.fillRoundRect(0, 0, getWidth(), getHeight(), 6, 6);
+
+                    // The label is drawn here and nowhere else, so it never looks doubled.
+                    g2.setFont(getFont());
+                    FontMetrics fm = g2.getFontMetrics();
+                    String label = getText();
+                    int labelX = (getWidth() - fm.stringWidth(label)) / 2;
+                    int labelY = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
+
+                    // A disabled button keeps the white label, but a little softer, so the
+                    // state is clear without making the letters hard to read.
+                    g2.setColor(isEnabled() ? getForeground() : blend(getForeground(), fill, 0.35f));
+                    g2.drawString(label, labelX, labelY);
+                } finally {
+                    g2.dispose();
+                }
             }
         };
-        btn.setUI(new BasicButtonUI());
+        // The look-and-feel must not draw the label a second time.
+        btn.setUI(new SolidButtonUI());
         btn.setOpaque(false);
         btn.setContentAreaFilled(false);
+        btn.setBorderPainted(false);
+        btn.setFocusPainted(false);
         btn.setForeground(Color.WHITE);
         btn.setFont(btn.getFont().deriveFont(Font.BOLD, 13f));
-        btn.setFocusPainted(false);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btn.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
         return btn;
+    }
+
+    /**
+     * Mixes two colours, so a disabled label can be softened towards its background.
+     */
+    private static Color blend(Color foreground, Color background, float backgroundWeight) {
+        float foregroundWeight = 1f - backgroundWeight;
+        int r = Math.round(foreground.getRed() * foregroundWeight + background.getRed() * backgroundWeight);
+        int g = Math.round(foreground.getGreen() * foregroundWeight + background.getGreen() * backgroundWeight);
+        int b = Math.round(foreground.getBlue() * foregroundWeight + background.getBlue() * backgroundWeight);
+        return new Color(r, g, b);
+    }
+
+    /**
+     * A button look-and-feel that leaves the painting entirely to the button itself.
+     *
+     * <p>It draws no background, no border, no focus ring and no label, so the custom
+     * {@code paintComponent} of the button is the only place the button is drawn.</p>
+     */
+    private static final class SolidButtonUI extends BasicButtonUI {
+        @Override
+        public void update(Graphics g, JComponent c) {
+            // The button paints itself, so the look-and-feel only has to make sure the
+            // background is cleared before the button draws itself over it.
+            c.paint(g);
+        }
+
+        @Override
+        protected void paintText(Graphics g, AbstractButton b, Rectangle textRect, String text) {
+            // The label is painted by the button itself, never here. Painting it in both
+            // places is what made the letters of a disabled button look smeared.
+        }
+
+        @Override
+        protected void paintFocus(Graphics g, AbstractButton b, Rectangle rect,
+                                  Rectangle textRect, Rectangle iconRect) {
+            // No focus ring, so it cannot blur the label.
+        }
     }
 
     private static JPanel createSectionPanel(String title) {
@@ -873,6 +1025,234 @@ public class CoverPageFrame extends JFrame {
             JOptionPane.showMessageDialog(this,
                     "Failed to generate " + formatLabel + " file:\n" + ex.getMessage(),
                     "Generation Error",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    /**
+     * Lets the user pick one or more existing files to attach.
+     */
+    private void onAttachReport() {
+        JFileChooser chooser = new JFileChooser(lastSaveDirectory.exists() ? lastSaveDirectory : new File("."));
+        chooser.setDialogTitle("Select the file(s) you want to attach");
+        chooser.setAcceptAllFileFilterUsed(false);
+        chooser.setMultiSelectionEnabled(true);
+        chooser.setFileFilter(new FileNameExtensionFilter(
+                "Report files (*.docx, *.pdf)", "docx", "pdf"));
+        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File[] selectedFiles = chooser.getSelectedFiles();
+        if (selectedFiles == null || selectedFiles.length == 0) {
+            File single = chooser.getSelectedFile();
+            if (single == null) {
+                return;
+            }
+            selectedFiles = new File[]{single};
+        }
+        for (File selected : selectedFiles) {
+            attachReport(selected);
+        }
+    }
+
+    /**
+     * Attaches a file so the cover page can be merged in front of it.
+     */
+    void attachReport(File selected) {
+        if (selected == null) {
+            return;
+        }
+        try {
+            attachedReports = ReportAttachment.add(attachedReports, selected.toPath());
+            lastSaveDirectory = selected.getParentFile();
+            refreshAttachedFiles();
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Could not attach the file:\n" + ex.getMessage(),
+                    "Attach Error",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    /**
+     * Removes the file that is selected in the attached files list.
+     */
+    private void onRemoveSelected() {
+        ReportAttachment.Attachment selected = attachedFilesPanel.getSelected();
+        if (selected == null) {
+            JOptionPane.showMessageDialog(this,
+                    "Select a file in the attached files list first.",
+                    "No File Selected",
+                    JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        List<ReportAttachment.Attachment> items = new ArrayList<>();
+        if (attachedReports != null) {
+            for (ReportAttachment.Attachment item : attachedReports.getItems()) {
+                if (item != selected) {
+                    items.add(item);
+                }
+            }
+        }
+        attachedReports = items.isEmpty() ? null : newAttachments(items);
+        refreshAttachedFiles();
+    }
+
+    /**
+     * Removes every attached file.
+     */
+    private void onClearAll() {
+        attachedReports = null;
+        refreshAttachedFiles();
+    }
+
+    /**
+     * Shows the attached files in the list.
+     */
+    private void refreshAttachedFiles() {
+        List<ReportAttachment.Attachment> items = attachedReports == null
+                ? java.util.Collections.emptyList()
+                : attachedReports.getItems();
+        attachedFilesPanel.setAttachments(items);
+        updateMergeButtonState();
+    }
+
+    /**
+     * The merged save is only possible when a file is attached.
+     */
+    private void updateMergeButtonState() {
+        if (saveMergedBtn != null) {
+            saveMergedBtn.setEnabled(attachedReports != null && !attachedReports.isEmpty());
+        }
+    }
+
+    /**
+     * Builds the attachment list of the given files.
+     */
+    private static ReportAttachment.Attachments newAttachments(List<ReportAttachment.Attachment> items) {
+        return ReportAttachment.createAttachments(items);
+    }
+
+    /**
+     * The place of the divider between the form and the preview.
+     *
+     * <p>The preview keeps a box with the proportions of an A4 page, so the cover page
+     * fills it from edge to edge instead of floating in a wide grey margin. The height the
+     * preview gets is the height the window has left, and the width follows from the A4
+     * ratio of that height.</p>
+     */
+    private static int dividerLocation(JSplitPane splitPane) {
+        int width = splitPane.getWidth();
+        int height = splitPane.getHeight();
+
+        // The height the preview can use, without the attach bar and the attached files
+        // list that sit inside the right-hand side.
+        int previewHeight = Math.max(200, height - 40 - 132);
+        int previewWidth = (int) Math.round(previewHeight * (595.0 / 842.0));
+
+        // The preview never takes less than a readable page, and it never leaves the form
+        // without room for its fields.
+        previewWidth = Math.max(320, Math.min(previewWidth, 760));
+        return Math.max(380, width - previewWidth);
+    }
+
+    /**
+     * Saves the cover page in front of the attached files, using the first file's own file name.
+     */
+    private void onSaveMergedDocument() {
+        if (attachedReports == null || attachedReports.isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                    "Attach a .docx or .pdf file first, then save the merged document.",
+                    "No File Attached",
+                    JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+
+        CoverPageData data = buildCoverPageData();
+        List<String> missing = new ArrayList<>();
+        if (data.getCourseNo().isEmpty()) missing.add("Course No");
+        if (data.getCourseTitle().isEmpty()) missing.add("Course Title");
+        if (data.getStudentInfo().getName().isEmpty()) missing.add("Student Name");
+        if (data.getStudentInfo().getRoll().isEmpty()) missing.add("Student Roll");
+        if (data.getTeacher().getName().isEmpty()) missing.add("Teacher Name");
+        if (!missing.isEmpty()) {
+            int choice = JOptionPane.showConfirmDialog(this,
+                    "The following fields are empty: " + String.join(", ", missing)
+                            + ".\nDo you still want to generate the cover page?",
+                    "Incomplete Fields",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE);
+            if (choice != JOptionPane.YES_OPTION) {
+                return;
+            }
+        }
+
+        boolean isPdf = attachedReports.getKind() == ReportAttachment.Kind.PDF;
+        JFileChooser chooser = new JFileChooser(lastSaveDirectory.exists() ? lastSaveDirectory : new File("."));
+        chooser.setDialogTitle("Save the merged document (the first file's own file name is used)");
+        chooser.setAcceptAllFileFilterUsed(false);
+        chooser.setFileFilter(new FileNameExtensionFilter(
+                isPdf ? "PDF Document (*.pdf)" : "Word Document (*.docx)",
+                isPdf ? "pdf" : "docx"));
+        chooser.setSelectedFile(new File(lastSaveDirectory.exists() ? lastSaveDirectory : new File("."),
+                attachedReports.getMergedFileName()));
+
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        File target = chooser.getSelectedFile();
+        // The merged document keeps the format and the file name of the attached report.
+        String expectedExt = isPdf ? ".pdf" : ".docx";
+        if (!target.getName().toLowerCase().endsWith(expectedExt)) {
+            target = new File(target.getParentFile(), target.getName() + expectedExt);
+        }
+        lastSaveDirectory = target.getParentFile();
+
+        if (target.exists()) {
+            int overwrite = JOptionPane.showConfirmDialog(this,
+                    "File \"" + target.getName() + "\" already exists. Overwrite?",
+                    "Confirm Overwrite",
+                    JOptionPane.YES_NO_OPTION);
+            if (overwrite != JOptionPane.YES_OPTION) {
+                return;
+            }
+        }
+
+        try {
+            DocumentGenerator generator = isPdf ? pdfGenerator : docxGenerator;
+            Path coverTemp = Files.createTempFile("covergen_cover", expectedExt);
+            try {
+                generator.generate(data, coverTemp);
+                Path merged = ReportAttachment.mergeInto(
+                        Files.readAllBytes(coverTemp), attachedReports, target.getParentFile().toPath());
+                if (!merged.getFileName().toString().equals(target.getName())) {
+                    Files.move(merged, target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                }
+
+                Object[] options = {"Open Merged File", "Open Folder", "Done"};
+                int action = JOptionPane.showOptionDialog(this,
+                        "Cover page merged with " + attachedReports.size() + " attached file"
+                                + (attachedReports.size() == 1 ? "" : "s") + " and saved to:\n"
+                                + target.getAbsolutePath(),
+                        "Merged Document Created",
+                        JOptionPane.YES_NO_CANCEL_OPTION,
+                        JOptionPane.INFORMATION_MESSAGE,
+                        null,
+                        options,
+                        options[0]);
+                if (action == 0 && Desktop.isDesktopSupported()) {
+                    Desktop.getDesktop().open(target);
+                } else if (action == 1 && Desktop.isDesktopSupported()) {
+                    Desktop.getDesktop().open(target.getParentFile());
+                }
+            } finally {
+                Files.deleteIfExists(coverTemp);
+            }
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Failed to merge the documents:\n" + ex.getMessage(),
+                    "Merge Error",
                     JOptionPane.ERROR_MESSAGE);
         }
     }

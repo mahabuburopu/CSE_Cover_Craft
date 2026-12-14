@@ -14,7 +14,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 /**
- * Application entry point for the RUET Cover Page Generator.
+ * Application entry point for CSE Cover Craft.
  */
 public final class Main {
     private Main() {

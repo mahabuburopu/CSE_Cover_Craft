@@ -46,7 +46,7 @@ public class ProfileStore {
         props.setProperty("session", info.getSession());
         props.setProperty("department", info.getDepartment());
         try (OutputStream out = Files.newOutputStream(profilePath)) {
-            props.store(out, "RUET Cover Page Generator - Default Student Profile");
+            props.store(out, "CSE Cover Craft - Default Student Profile");
         }
     }
 }

@@ -30,16 +30,21 @@ import java.util.Map;
  * Live scaled A4 preview of the RUET cover page using Graphics2D.
  */
 public class CoverPreviewPanel extends JPanel {
-    private static final double A4_RATIO = 210.0 / 297.0;
     private static final int VIRTUAL_WIDTH = 595;
     private static final int VIRTUAL_HEIGHT = 842;
+
+    /** The ratio of the A4 sheet: width against height. */
+    private static final double A4_RATIO = (double) VIRTUAL_WIDTH / VIRTUAL_HEIGHT;
 
     private BufferedImage logoImage;
     private CoverPageData data;
 
     public CoverPreviewPanel(Path baseDir) {
         setBackground(new Color(228, 232, 238));
-        setPreferredSize(new Dimension(480, 660));
+        // The preview scales the A4 sheet into whatever space it is given, so the preferred
+        // size only sets the starting ratio. The sheet is never cut off and never stretched,
+        // so what the user sees always has the proportions of the exported page.
+        setPreferredSize(new Dimension(460, 650));
         loadLogo(baseDir);
     }
 
@@ -76,19 +81,22 @@ public class CoverPreviewPanel extends JPanel {
             g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_LCD_HRGB);
             g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 
-            int pad = 20;
+            int pad = 8;
             int availW = Math.max(120, getWidth() - pad * 2);
             int availH = Math.max(160, getHeight() - pad * 2);
 
-            int pageW = availW;
-            int pageH = (int) Math.round(pageW / A4_RATIO);
-            if (pageH > availH) {
-                pageH = availH;
-                pageW = (int) Math.round(pageH * A4_RATIO);
-            }
+            // The sheet is scaled to the largest size that still fits into the panel in both
+            // directions, so the cover page uses the whole preview box instead of leaving a
+            // wide empty margin beside it. Scaling only by the height would keep the A4
+            // ratio but waste all the horizontal space.
+            double fitScale = Math.min((double) availW / VIRTUAL_WIDTH, (double) availH / VIRTUAL_HEIGHT);
+            int pageW = (int) Math.round(VIRTUAL_WIDTH * fitScale);
+            int pageH = (int) Math.round(VIRTUAL_HEIGHT * fitScale);
+            pageW = Math.max(1, Math.min(pageW, availW));
+            pageH = Math.max(1, Math.min(pageH, availH));
 
-            int pageX = (getWidth() - pageW) / 2;
-            int pageY = (getHeight() - pageH) / 2;
+            int pageX = Math.max(0, (getWidth() - pageW) / 2);
+            int pageY = Math.max(0, (getHeight() - pageH) / 2);
 
             // Drop shadow
             g2.setColor(new Color(0, 0, 0, 35));

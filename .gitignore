@@ -1,0 +1,16 @@
+# Build output
+out_app/
+build_test/
+build_check/
+build_merge_test/
+build_pdf_text_test/
+build_pdf_preview_test/
+
+# Temporary verification files
+tmp_verify/
+sources.txt
+test_sources.txt
+
+# Generated documents
+*.docx
+*.pdf
