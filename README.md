@@ -35,15 +35,26 @@ required. The Java runtime is bundled inside the ZIP.
 
 1. Open the **Releases** page of the repository on GitHub.
 2. Download **`CSE-Cover-Craft-v1.0.0.zip`** (the release asset).
-3. Extract the ZIP (Windows extracts it into a `CSE Cover Craft` folder).
+3. Extract the ZIP. Windows puts the contents into a new folder - pick any name you like, but
+   keep it, because the program and its bundled runtime live side by side inside it.
+
+   After extracting, the folder looks like this:
+
+   ```
+   CSE-Cover-Craft-v1.0.0\
+     ├─ CSE Cover Craft.exe            <- the app, just double-click it
+     ├─ Install CSE Cover Craft.exe    <- the optional setup
+     ├─ app\                           <- the application files
+     └─ runtime\                       <- the bundled Java runtime
+   ```
 
 Then pick either journey:
 
 ### Option 1 - portable (no installation)
 
-Double-click **`CSE Cover Craft.exe`** inside the extracted `CSE Cover Craft` folder. The program
-starts straight away. Keep the folder wherever you like, and move it whenever you want - the whole
-folder is the program.
+Double-click **`CSE Cover Craft.exe`** inside the extracted folder. The program starts straight
+away. Keep the folder wherever you like, and move it whenever you want - the whole folder is the
+program, so never move the `.exe` out of it on its own.
 
 ### Option 2 - install it
 
