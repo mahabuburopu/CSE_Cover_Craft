@@ -1,6 +1,10 @@
 # CSE Cover Craft
 The students of RUET CSE can easyly make their own cover page as their wish with merging their required files.
 
+> **Want to build this yourself?** [HOW_IT_WAS_BUILT.md](HOW_IT_WAS_BUILT.md) walks through the
+> whole project from an empty folder: which file to create first, what each one depends on, how
+> to run and test it, and how to package the Windows and macOS releases.
+
 ## Features
 
 - **Cover page generator** — a single-page A4 RUET Lab Report / Assignment cover page, exported as
