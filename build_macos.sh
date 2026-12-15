@@ -123,8 +123,8 @@ if [ ! -x "$RELEASE/CSE Cover Craft/CSE Cover Craft.app/Contents/MacOS/CSE Cover
   echo "The application is missing its main program."
   exit 1
 fi
-# The bundled runtime sits inside the bundle, next to the jar.
-if [ ! -x "$RELEASE/CSE Cover Craft/CSE Cover Craft.app/Contents/app/runtime/bin/java" ]; then
+# The bundled runtime sits inside the bundle, under Contents.
+if [ ! -x "$RELEASE/CSE Cover Craft/CSE Cover Craft.app/Contents/runtime/bin/java" ]; then
   echo "The bundled runtime is missing from the release."
   find "$RELEASE/CSE Cover Craft/CSE Cover Craft.app/Contents" -maxdepth 3 2>/dev/null || true
   exit 1
