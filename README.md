@@ -74,12 +74,11 @@ application itself - the setup program is not copied - and the shortcuts point a
 
 The macOS build is made by `build_macos.sh`, which has to run on a Mac: `jpackage` cannot
 produce a `.app` bundle on Windows or Linux. The GitHub workflow in
-`.github/workflows/macos-release.yml` runs it on a macOS runner and keeps the result as a
-workflow artifact.
+`.github/workflows/macos-release.yml` runs it on a macOS runner on every push to `main`.
 
-1. Download **`CSE-Cover-Craft-v1.0.0-macos.zip`** from the workflow run, or build it yourself
-   on a Mac with `chmod +x build_macos.sh && ./build_macos.sh`.
-2. Extract the ZIP. It contains `CSE Cover Craft.app` and `Install CSE Cover Craft.app`.
+1. Download **`CSE-Cover-Craft-v1.0.0-macos.zip`** from the Releases page.
+2. Extract it. You get a `CSE Cover Craft` folder holding `CSE Cover Craft.app` and
+   `Install CSE Cover Craft.app`.
 3. Move `CSE Cover Craft.app` to your **Applications** folder and open it. macOS will ask
    whether it may open an app that came from the internet: choose **Open** once, then it is
    allowed from now on.
