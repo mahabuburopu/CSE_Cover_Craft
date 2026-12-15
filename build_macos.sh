@@ -91,6 +91,8 @@ iconutil -c icns "$ICONSET" -o "$PWD/build_icon/app_icon.icns"
 "$JPACKAGE" --type app-image --name "CSE Cover Craft" --app-version "$VERSION" --vendor "RUET CSE" --description "CSE Cover Craft - RUET lab report cover page generator" --icon "$PWD/build_icon/app_icon.icns" --runtime-image "$RUNTIME" --input "$PWD/out_app" --main-jar "CSE_Cover_Craft.jar" --dest "$PWD/dist"
 if [ ! -d "$PWD/dist/CSE Cover Craft/CSE Cover Craft.app" ]; then
   echo "Could not build the application."
+  echo "The dist folder holds:"
+  find "$PWD/dist" -maxdepth 2 2>/dev/null || true
   exit 1
 fi
 
@@ -105,6 +107,8 @@ rm -rf "$PWD/dist_setup"
 "$JPACKAGE" --type app-image --name "Install CSE Cover Craft" --app-version "$VERSION" --vendor "RUET CSE" --description "Setup for CSE Cover Craft" --icon "$PWD/build_icon/app_icon.icns" --runtime-image "$RUNTIME" --input "$SETUP_BUILD/app" --main-jar "CSE_Cover_Craft_Setup.jar" --dest "$PWD/dist_setup"
 if [ ! -d "$PWD/dist_setup/Install CSE Cover Craft/Install CSE Cover Craft.app" ]; then
   echo "Could not build the setup program."
+  echo "The dist_setup folder holds:"
+  find "$PWD/dist_setup" -maxdepth 2 2>/dev/null || true
   exit 1
 fi
 
