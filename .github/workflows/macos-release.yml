@@ -63,7 +63,7 @@ jobs:
         run: |
           ls -la "release/CSE Cover Craft"
           test -x "release/CSE Cover Craft/CSE Cover Craft.app/Contents/MacOS/CSE Cover Craft"
-          test -x "release/CSE Cover Craft/runtime/bin/java"
+          find "release/CSE Cover Craft/CSE Cover Craft.app/Contents/runtime" -name java -type f | grep java
           unzip -l "release/CSE-Cover-Craft-v1.0.0-macos.zip" | head -20
 
       - name: Keep the release as an artifact

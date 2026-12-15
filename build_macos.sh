@@ -123,8 +123,9 @@ if [ ! -x "$RELEASE/CSE Cover Craft/CSE Cover Craft.app/Contents/MacOS/CSE Cover
   echo "The application is missing its main program."
   exit 1
 fi
-# The bundled runtime sits inside the bundle, under Contents.
-if [ ! -x "$RELEASE/CSE Cover Craft/CSE Cover Craft.app/Contents/runtime/bin/java" ]; then
+# The bundled runtime sits inside the bundle. On macOS jlink makes it a small
+# bundle of its own, so the java program is a bit further down the tree.
+if ! find "$RELEASE/CSE Cover Craft/CSE Cover Craft.app/Contents/runtime" -name java -type f 2>/dev/null | grep -q java; then
   echo "The bundled runtime is missing from the release."
   find "$RELEASE/CSE Cover Craft/CSE Cover Craft.app/Contents" -maxdepth 3 2>/dev/null || true
   exit 1
