@@ -56,6 +56,18 @@ javac -encoding UTF-8 -d out_app @sources.txt
 rm sources.txt
 cp -R resources/. out_app/
 
+echo "     Packaging CSE_Cover_Craft.jar..."
+rm -f CSE_Cover_Craft.jar
+"$JARTOOL" --create --file CSE_Cover_Craft.jar --main-class com.ruet.covergen.Main \
+  -C out_app com \
+  -C out_app app_icon.ico \
+  -C out_app app_icon.png \
+  -C out_app courses.tsv \
+  -C out_app ruet_logo.ico \
+  -C out_app ruet_logo.png \
+  -C out_app teachers.tsv
+cp CSE_Cover_Craft.jar out_app/CSE_Cover_Craft.jar
+
 echo "[2/7] Trimming the Java runtime..."
 # Only the modules the app actually uses are kept, which takes the runtime from
 # about 120 MB down to roughly 45 MB.
@@ -65,7 +77,6 @@ rm -rf "$RUNTIME"
 echo "[3/7] Building the application..."
 rm -rf "$PWD/dist"
 # macOS uses .icns for the icon, so the .png is converted first.
-"$JAVA_HOME_BIN/../bin/java" -version > /dev/null 2>&1 || true
 rm -rf "$PWD/build_icon"
 mkdir -p "$PWD/build_icon"
 ICONSET="$PWD/build_icon/app_icon.iconset"
@@ -75,7 +86,6 @@ for size in 16 32 64 128 256 512; do
   double=$((size * 2))
   sips -z $double $double resources/app_icon.png --out "$ICONSET/icon_${size}x${size}@2x.png" > /dev/null
 done
-mv "$ICONSET/icon_16x16.png" "$ICONSET/icon_16x16.png" 2>/dev/null || true
 iconutil -c icns "$ICONSET" -o "$PWD/build_icon/app_icon.icns"
 
 "$JPACKAGE" --type app-image --name "CSE Cover Craft" --app-version "$VERSION" --vendor "RUET CSE" --description "CSE Cover Craft - RUET lab report cover page generator" --icon "$PWD/build_icon/app_icon.icns" --runtime-image "$RUNTIME" --input "$PWD/out_app" --main-jar "CSE_Cover_Craft.jar" --dest "$PWD/dist"
