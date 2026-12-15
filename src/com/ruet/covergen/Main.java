@@ -11,7 +11,6 @@ import com.ruet.covergen.ui.CoverPageFrame;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 
 /**
  * Application entry point for CSE Cover Craft.
@@ -22,17 +21,20 @@ public final class Main {
 
     public static void main(String[] args) {
         configureLookAndFeel();
-        Path baseDir = Paths.get("").toAbsolutePath();
+        // The program files and the user's own files live in different places:
+        // the app folder can be read-only, so the data folder is per user.
+        Path baseDir = AppPaths.appDir();
+        Path dataDir = AppPaths.dataDir();
 
-        CourseRepository courseRepository = new CourseRepository(baseDir);
-        TeacherRepository teacherRepository = new TeacherRepository(baseDir);
-        ProfileStore profileStore = new ProfileStore(baseDir);
-        DocumentGenerator docxGenerator = new DocxCoverPageGenerator(baseDir);
-        DocumentGenerator pdfGenerator = new PdfCoverPageGenerator(baseDir);
+        CourseRepository courseRepository = new CourseRepository(baseDir, dataDir);
+        TeacherRepository teacherRepository = new TeacherRepository(baseDir, dataDir);
+        ProfileStore profileStore = new ProfileStore(dataDir);
+        DocumentGenerator docxGenerator = new DocxCoverPageGenerator(AppPaths.resourceDir());
+        DocumentGenerator pdfGenerator = new PdfCoverPageGenerator(AppPaths.resourceDir());
 
         SwingUtilities.invokeLater(() -> {
             CoverPageFrame frame = new CoverPageFrame(
-                    baseDir,
+                    AppPaths.resourceDir(),
                     courseRepository,
                     teacherRepository,
                     profileStore,

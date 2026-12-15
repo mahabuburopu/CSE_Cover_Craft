@@ -40,8 +40,8 @@ public class DocxCoverPageGenerator implements DocumentGenerator {
 
     private final Path fallbackLogoPath;
 
-    public DocxCoverPageGenerator(Path baseDir) {
-        this.fallbackLogoPath = baseDir.resolve("resources").resolve("ruet_logo.png");
+    public DocxCoverPageGenerator(Path resourceDir) {
+        this.fallbackLogoPath = resourceDir.resolve("ruet_logo.png");
     }
 
     @Override

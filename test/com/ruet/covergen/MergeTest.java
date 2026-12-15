@@ -49,8 +49,8 @@ public final class MergeTest {
         // ------------------------------------------------------------------
         Path coverDocx = work.resolve("cover.docx");
         Path coverPdf = work.resolve("cover.pdf");
-        new DocxCoverPageGenerator(baseDir).generate(cover, coverDocx);
-        new PdfCoverPageGenerator(baseDir).generate(cover, coverPdf);
+        new DocxCoverPageGenerator(baseDir.resolve("resources")).generate(cover, coverDocx);
+        new PdfCoverPageGenerator(baseDir.resolve("resources")).generate(cover, coverPdf);
         assertTrue(Files.exists(coverDocx), "Cover DOCX was not generated");
         assertTrue(Files.exists(coverPdf), "Cover PDF was not generated");
 

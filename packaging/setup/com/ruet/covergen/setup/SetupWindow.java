@@ -15,7 +15,6 @@ import javax.swing.SwingWorker;
 import javax.swing.UIManager;
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
@@ -40,16 +39,22 @@ import java.util.List;
  * The setup program for CSE Cover Craft.
  *
  * <p>It copies the application into a folder the user picks, and creates a desktop
- * shortcut and a Start Menu entry when the user asks for them. The whole application,
- * including the Java runtime, is copied, so the installed copy needs no Java on the
- * computer.</p>
+ * shortcut and an applications-list entry when the user asks for them. The whole
+ * application, including the Java runtime, is copied, so the installed copy needs no
+ * Java on the computer.</p>
+ *
+ * <p>The same program is used on Windows and on macOS; the parts that differ are in
+ * {@link Platform}.</p>
  */
 public final class SetupWindow extends JFrame {
 
-    private static final String APP_NAME = "CSE Cover Craft";
+    private static final String APP_NAME = Platform.APP_NAME;
 
     /** The folder the application was unpacked into, next to this program. */
     private final Path sourceFolder;
+
+    /** The operating system specific parts of the installation. */
+    private final Platform platform;
 
     private final JTextField locationField = new JTextField();
     private final JCheckBox desktopShortcutBox = new JCheckBox("Create a desktop shortcut", true);
@@ -58,7 +63,12 @@ public final class SetupWindow extends JFrame {
     private final JLabel statusLabel = new JLabel(" ");
 
     public SetupWindow(Path sourceFolder) {
+        this(sourceFolder, Platform.current());
+    }
+
+    public SetupWindow(Path sourceFolder, Platform platform) {
         this.sourceFolder = sourceFolder;
+        this.platform = platform;
         setTitle(APP_NAME + " Setup");
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         setSize(560, 420);
@@ -72,6 +82,10 @@ public final class SetupWindow extends JFrame {
             }
         });
 
+        if (platform.isMac()) {
+            startMenuBox.setText(platform.launcherCheckboxText());
+        }
+
         JPanel content = new JPanel(new BorderLayout(0, 14));
         content.setBorder(BorderFactory.createEmptyBorder(18, 20, 18, 20));
         content.add(buildHeader(), BorderLayout.NORTH);
@@ -79,22 +93,8 @@ public final class SetupWindow extends JFrame {
         content.add(buildFooter(), BorderLayout.SOUTH);
         setContentPane(content);
 
-        Path defaultTarget = defaultInstallFolder();
+        Path defaultTarget = platform.defaultInstallFolder();
         locationField.setText(defaultTarget.toString());
-    }
-
-    /**
-     * Where the application is installed when the user does not pick a folder.
-     *
-     * <p>The program files folder needs extra rights, so a folder under the user's own
-     * home is used instead.</p>
-     */
-    private Path defaultInstallFolder() {
-        String appData = System.getenv("LOCALAPPDATA");
-        if (appData == null || appData.isEmpty()) {
-            appData = System.getProperty("user.home");
-        }
-        return Path.of(appData, "Programs", APP_NAME);
     }
 
     private JPanel buildHeader() {
@@ -234,13 +234,14 @@ public final class SetupWindow extends JFrame {
             protected Void doInBackground() throws Exception {
                 copyTree(sourceFolder, target, percent -> publish(percent));
                 if (desktopShortcutBox.isSelected()) {
-                    createShortcut(desktopFolder().resolve(APP_NAME + ".lnk"), target);
+                    platform.createLauncher(
+                            platform.desktopFolder().resolve(platform.launcherFileName()), target);
                 }
                 if (startMenuBox.isSelected()) {
-                    Path startMenu = Path.of(System.getenv("APPDATA"),
-                            "Microsoft", "Windows", "Start Menu", "Programs");
+                    Path startMenu = platform.applicationsFolder();
                     Files.createDirectories(startMenu);
-                    createShortcut(startMenu.resolve(APP_NAME + ".lnk"), target);
+                    platform.createLauncher(
+                            startMenu.resolve(platform.launcherFileName()), target);
                 }
                 return null;
             }
@@ -267,47 +268,6 @@ public final class SetupWindow extends JFrame {
                 System.exit(0);
             }
         }.execute();
-    }
-
-    /**
-     * The desktop folder, which is often redirected to OneDrive or to another drive.
-     *
-     * <p>Windows keeps the real location in the registry, so it is read from there
-     * instead of being assumed to be a folder under the home directory.</p>
-     */
-    private Path desktopFolder() {
-        try {
-            Process process = new ProcessBuilder("reg", "query",
-                    "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders",
-                    "/v", "Desktop")
-                    .redirectErrorStream(true)
-                    .start();
-            String output = new String(process.getInputStream().readAllBytes(),
-                    java.nio.charset.StandardCharsets.UTF_8);
-            process.waitFor();
-            for (String line : output.split("\\R")) {
-                String marker = line.contains("REG_EXPAND_SZ") ? "REG_EXPAND_SZ" : "REG_SZ";
-                int start = line.indexOf(marker);
-                if (start < 0) {
-                    continue;
-                }
-                String value = line.substring(start + marker.length()).trim();
-                if (value.isEmpty()) {
-                    continue;
-                }
-                return Path.of(expandEnvironment(value));
-            }
-        } catch (Exception ignored) {
-            // Fall through to the plain home folder below.
-        }
-        return Path.of(System.getProperty("user.home"), "Desktop");
-    }
-
-    /** Replaces the %USERPROFILE% style parts of a registry path with their values. */
-    private static String expandEnvironment(String value) {
-        return value.replace("%USERPROFILE%", System.getProperty("user.home"))
-                .replace("%HOMEDRIVE%", System.getenv("HOMEDRIVE") == null ? "C:" : System.getenv("HOMEDRIVE"))
-                .replace("%HOMEPATH%", System.getenv("HOMEPATH") == null ? "" : System.getenv("HOMEPATH"));
     }
 
     /**
@@ -341,42 +301,6 @@ public final class SetupWindow extends JFrame {
                 onProgress.accept(Math.min((int) (done * 100L / files.size()), 99));
             }
         }
-    }
-
-    /**
-     * Writes a shortcut that starts the installed application.
-     *
-     * <p>The paths are handed to PowerShell through environment variables, because a
-     * folder name may hold an apostrophe, and that would break a quoted command line.</p>
-     */
-    private void createShortcut(Path linkPath, Path installFolder) throws Exception {
-        Path exe = installFolder.resolve(APP_NAME + ".exe");
-        Path icon = installFolder.resolve("app").resolve("app_icon.ico");
-
-        ProcessBuilder builder = new ProcessBuilder("powershell", "-NoProfile",
-                "-ExecutionPolicy", "Bypass", "-Command", shortcutScript());
-        builder.environment().put("SHORTCUT_PATH", linkPath.toString());
-        builder.environment().put("SHORTCUT_TARGET", exe.toString());
-        builder.environment().put("SHORTCUT_WORKDIR", installFolder.toString());
-        builder.environment().put("SHORTCUT_ICON", icon + ",0");
-        builder.redirectErrorStream(true);
-        Process process = builder.start();
-        String output = new String(process.getInputStream().readAllBytes(),
-                java.nio.charset.StandardCharsets.UTF_8);
-        if (process.waitFor() != 0) {
-            throw new IOException("The shortcut could not be created: " + output);
-        }
-    }
-
-    /** The PowerShell that writes the shortcut, reading the paths from the environment. */
-    private static String shortcutScript() {
-        return "$sh = New-Object -ComObject WScript.Shell;"
-                + "$l = $sh.CreateShortcut($env:SHORTCUT_PATH);"
-                + "$l.TargetPath = $env:SHORTCUT_TARGET;"
-                + "$l.WorkingDirectory = $env:SHORTCUT_WORKDIR;"
-                + "$l.IconLocation = $env:SHORTCUT_ICON;"
-                + "$l.Description = 'CSE Cover Craft (Word and PDF)';"
-                + "$l.Save()";
     }
 
     /**
@@ -423,7 +347,7 @@ public final class SetupWindow extends JFrame {
             }
         }
         Path start = Path.of("").toAbsolutePath();
-        Path candidate = start.resolve("CSE Cover Craft");
+        Path candidate = start.resolve(APP_NAME);
         if (Files.isDirectory(candidate)) {
             return candidate;
         }

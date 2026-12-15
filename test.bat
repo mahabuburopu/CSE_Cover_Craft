@@ -63,6 +63,14 @@ if errorlevel 1 (
 )
 
 echo.
+echo --- Running AppPathsTest ---
+java -cp build_test com.ruet.covergen.AppPathsTest
+if errorlevel 1 (
+    echo AppPathsTest FAILED.
+    exit /b 1
+)
+
+echo.
 echo All test suites passed.
 if exist build_test rmdir /s /q build_test
 exit /b 0

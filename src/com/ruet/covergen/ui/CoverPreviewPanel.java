@@ -39,16 +39,16 @@ public class CoverPreviewPanel extends JPanel {
     private BufferedImage logoImage;
     private CoverPageData data;
 
-    public CoverPreviewPanel(Path baseDir) {
+    public CoverPreviewPanel(Path resourceDir) {
         setBackground(new Color(228, 232, 238));
         // The preview scales the A4 sheet into whatever space it is given, so the preferred
         // size only sets the starting ratio. The sheet is never cut off and never stretched,
         // so what the user sees always has the proportions of the exported page.
         setPreferredSize(new Dimension(460, 650));
-        loadLogo(baseDir);
+        loadLogo(resourceDir);
     }
 
-    private void loadLogo(Path baseDir) {
+    private void loadLogo(Path resourceDir) {
         try (InputStream stream = CoverPreviewPanel.class.getResourceAsStream("/ruet_logo.png")) {
             if (stream != null) {
                 logoImage = ImageIO.read(stream);
@@ -57,7 +57,7 @@ public class CoverPreviewPanel extends JPanel {
         } catch (IOException ignored) {
             // Fall through
         }
-        Path fallback = baseDir.resolve("resources").resolve("ruet_logo.png");
+        Path fallback = resourceDir.resolve("ruet_logo.png");
         if (Files.exists(fallback)) {
             try {
                 logoImage = ImageIO.read(fallback.toFile());

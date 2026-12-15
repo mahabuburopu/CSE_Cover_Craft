@@ -84,7 +84,7 @@ if errorlevel 1 (
 echo [4/7] Building the setup program...
 if exist "%SETUP_BUILD%" rmdir /s /q "%SETUP_BUILD%"
 mkdir "%SETUP_BUILD%\classes"
-javac -encoding UTF-8 -d "%SETUP_BUILD%\classes" "%PACKAGING%\setup\com\ruet\covergen\setup\SetupWindow.java"
+javac -encoding UTF-8 -d "%SETUP_BUILD%\classes" "%PACKAGING%\setup\com\ruet\covergen\setup\SetupWindow.java" "%PACKAGING%\setup\com\ruet\covergen\setup\Platform.java"
 if errorlevel 1 (
     echo Could not compile the setup program.
     exit /b 1

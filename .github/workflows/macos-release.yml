@@ -1,0 +1,77 @@
+name: Build the macOS release
+
+# The macOS application is built by jpackage, which cannot produce a .app bundle on
+# Windows or Linux. So the release has to be built on a Mac. This workflow runs on the
+# GitHub macOS runner and uploads the result as an artifact of the workflow.
+#
+# The Windows release is built locally with build_exe.bat and uploaded to the GitHub
+# Release page by hand.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "packaging/**"
+      - "resources/**"
+      - "build_macos.sh"
+      - ".github/workflows/macos-release.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build the macOS app
+    runs-on: macos-latest
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: "17"
+
+      - name: Show the versions
+        run: |
+          java -version
+          javac -version
+
+      - name: Run the tests
+        run: |
+          mkdir -p build_test
+          find src -name '*.java' > sources.txt
+          javac -encoding UTF-8 -d build_test @sources.txt
+          rm sources.txt
+          find test -name '*.java' > test_sources.txt
+          javac -encoding UTF-8 -cp build_test -d build_test @test_sources.txt
+          rm test_sources.txt
+          java -cp build_test com.ruet.covergen.CoverGenTest
+          java -cp build_test com.ruet.covergen.MergeTest
+          java -cp build_test com.ruet.covergen.PdfTextTest
+          java -cp build_test com.ruet.covergen.PdfPreviewTest
+          java -cp build_test com.ruet.covergen.DocxPreviewTest
+          java -cp build_test com.ruet.covergen.AppPathsTest
+
+      - name: Build the application
+        run: |
+          chmod +x build_macos.sh
+          ./build_macos.sh
+
+      - name: Check the result
+        run: |
+          ls -la "release/CSE Cover Craft"
+          test -x "release/CSE Cover Craft/CSE Cover Craft.app/Contents/MacOS/CSE Cover Craft"
+          test -x "release/CSE Cover Craft/runtime/bin/java"
+          unzip -l "release/CSE-Cover-Craft-v1.0.0-macos.zip" | head -20
+
+      - name: Keep the release as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CSE-Cover-Craft-macos
+          path: |
+            release/CSE-Cover-Craft-v1.0.0-macos.zip
+            release/CSE Cover Craft/
+          if-no-files-found: error
+          retention-days: 30

@@ -27,9 +27,9 @@ public class CourseRepository implements Repository<Course> {
     private final Path customDataPath;
     private final List<Course> courses = new ArrayList<>();
 
-    public CourseRepository(Path baseDir) {
-        this.fallbackResourcePath = baseDir.resolve("resources").resolve("courses.tsv");
-        this.customDataPath = baseDir.resolve("data").resolve("custom_courses.tsv");
+    public CourseRepository(Path resourceDir, Path dataDir) {
+        this.fallbackResourcePath = resourceDir.resolve("courses.tsv");
+        this.customDataPath = dataDir.resolve("custom_courses.tsv");
         loadAll();
     }
 

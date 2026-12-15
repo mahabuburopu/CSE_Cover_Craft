@@ -27,9 +27,9 @@ public class TeacherRepository implements Repository<Teacher> {
     private final Path customDataPath;
     private final List<Teacher> teachers = new ArrayList<>();
 
-    public TeacherRepository(Path baseDir) {
-        this.fallbackResourcePath = baseDir.resolve("resources").resolve("teachers.tsv");
-        this.customDataPath = baseDir.resolve("data").resolve("custom_teachers.tsv");
+    public TeacherRepository(Path resourceDir, Path dataDir) {
+        this.fallbackResourcePath = resourceDir.resolve("teachers.tsv");
+        this.customDataPath = dataDir.resolve("custom_teachers.tsv");
         loadAll();
     }
 

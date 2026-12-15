@@ -32,9 +32,11 @@ public final class CoverGenTest {
 
     public static void main(String[] args) throws Exception {
         Path baseDir = Paths.get("").toAbsolutePath();
+        Path resourceDir = baseDir.resolve("resources");
+        Path dataDir = Files.createTempDirectory("covergen-test");
 
         // 1. Test CourseRepository
-        CourseRepository courseRepo = new CourseRepository(baseDir);
+        CourseRepository courseRepo = new CourseRepository(resourceDir, dataDir);
         assertTrue(courseRepo.findAll().size() >= 85, "Expected >= 85 RUET CSE courses, got " + courseRepo.findAll().size());
 
         Optional<Course> cse2206 = courseRepo.findByCode("cse2206");
@@ -49,7 +51,7 @@ public final class CoverGenTest {
         assertTrue(ml.isPresent() && ml.get().getTitle().equals("Machine Learning"), "CSE 4203 lookup failed");
 
         // 2. Test TeacherRepository (full RUET directory & alphabetical sorting)
-        TeacherRepository teacherRepo = new TeacherRepository(baseDir);
+        TeacherRepository teacherRepo = new TeacherRepository(resourceDir, dataDir);
         assertTrue(teacherRepo.findAll().size() >= 450, "Expected >= 450 RUET teachers, got " + teacherRepo.findAll().size());
         assertTrue(teacherRepo.findAllDepartments().size() >= 18, "Expected >= 18 RUET departments/institutes");
         assertTrue(teacherRepo.findByDepartment("Computer Science & Engineering").size() >= 40, "CSE teacher count low");
@@ -85,7 +87,7 @@ public final class CoverGenTest {
         Path outFile = baseDir.resolve("build_test_cover.docx");
         Files.deleteIfExists(outFile);
 
-        DocxCoverPageGenerator generator = new DocxCoverPageGenerator(baseDir);
+        DocxCoverPageGenerator generator = new DocxCoverPageGenerator(resourceDir);
         generator.generate(sample, outFile);
 
         assertTrue(Files.exists(outFile), "Generated DOCX does not exist");
@@ -198,7 +200,7 @@ public final class CoverGenTest {
                 .dateOfExperiment("02/12/2026")
                 .dateOfSubmission("09/12/2026")
                 .build();
-        new DocxCoverPageGenerator(baseDir).generate(full, fullFile);
+        new DocxCoverPageGenerator(resourceDir).generate(full, fullFile);
         assertTrue(Files.exists(fullFile), "Generated full DOCX does not exist");
         String fullXml = new String(readEntry(fullFile, "word/document.xml"), StandardCharsets.UTF_8);
         int fullHeight = DocxCoverPageGenerator.measureBodyHeightTwips(fullXml);
@@ -210,7 +212,7 @@ public final class CoverGenTest {
         Path pdfFile = baseDir.resolve("build_test_cover.pdf");
         Files.deleteIfExists(pdfFile);
 
-        PdfCoverPageGenerator pdfGenerator = new PdfCoverPageGenerator(baseDir);
+        PdfCoverPageGenerator pdfGenerator = new PdfCoverPageGenerator(resourceDir);
         pdfGenerator.generate(sample, pdfFile);
 
         assertTrue(Files.exists(pdfFile), "Generated PDF does not exist");

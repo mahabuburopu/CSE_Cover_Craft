@@ -5,6 +5,8 @@ build_check/
 build_merge_test/
 build_pdf_text_test/
 build_pdf_preview_test/
+build_docx_preview_test/
+build_app_paths_test/
 
 # Packaging build output
 build_runtime/
@@ -12,6 +14,7 @@ build_setup/
 build_probe/
 dist/
 dist_setup/
+build_icon/
 release/
 *.zip
 

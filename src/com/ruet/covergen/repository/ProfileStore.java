@@ -15,8 +15,8 @@ import java.util.Properties;
 public class ProfileStore {
     private final Path profilePath;
 
-    public ProfileStore(Path baseDir) {
-        this.profilePath = baseDir.resolve("data").resolve("student_profile.properties");
+    public ProfileStore(Path dataDir) {
+        this.profilePath = dataDir.resolve("student_profile.properties");
     }
 
     public StudentInfo load() {

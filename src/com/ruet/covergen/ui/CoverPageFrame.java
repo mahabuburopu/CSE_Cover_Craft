@@ -128,7 +128,7 @@ public class CoverPageFrame extends JFrame {
     private boolean itemLabelUserEdited = false;
     private File lastSaveDirectory = new File(System.getProperty("user.home"), "Documents");
 
-    public CoverPageFrame(Path baseDir,
+    public CoverPageFrame(Path resourceDir,
                           CourseRepository courseRepository,
                           TeacherRepository teacherRepository,
                           ProfileStore profileStore,
@@ -140,12 +140,12 @@ public class CoverPageFrame extends JFrame {
         this.profileStore = profileStore;
         this.docxGenerator = docxGenerator;
         this.pdfGenerator = pdfGenerator;
-        this.previewPanel = new CoverPreviewPanel(baseDir);
+        this.previewPanel = new CoverPreviewPanel(resourceDir);
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(1160, 760));
         setPreferredSize(new Dimension(1300, 840));
-        applyAppIcon(baseDir);
+        applyAppIcon(resourceDir);
 
         buildUi();
         loadInitialData();
@@ -156,7 +156,7 @@ public class CoverPageFrame extends JFrame {
         setLocationRelativeTo(null);
     }
 
-    private void applyAppIcon(Path baseDir) {
+    private void applyAppIcon(Path resourceDir) {
         BufferedImage raw = null;
         try (InputStream stream = CoverPageFrame.class.getResourceAsStream("/app_icon.png")) {
             if (stream != null) {
@@ -166,7 +166,7 @@ public class CoverPageFrame extends JFrame {
             // Fall through
         }
         if (raw == null) {
-            Path fallback = baseDir.resolve("resources").resolve("app_icon.png");
+            Path fallback = resourceDir.resolve("app_icon.png");
             if (Files.exists(fallback)) {
                 try {
                     raw = ImageIO.read(fallback.toFile());

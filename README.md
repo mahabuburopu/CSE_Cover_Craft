@@ -31,6 +31,8 @@ The students of RUET CSE can easyly make their own cover page as their wish with
 The release ZIP needs nothing but Windows - **no Git, no JDK and no Java installation** are
 required. The Java runtime is bundled inside the ZIP.
 
+### Windows
+
 **Direct link:** <https://github.com/mahabuburopu/CSE_Cover_Craft/releases/latest>
 
 1. Open the **Releases** page of the repository on GitHub.
@@ -68,14 +70,35 @@ Press **Install** and wait for the progress bar to finish. The installed folder 
 application itself - the setup program is not copied - and the shortcuts point at the installed
 `CSE Cover Craft.exe`.
 
+### macOS
+
+The macOS build is made by `build_macos.sh`, which has to run on a Mac: `jpackage` cannot
+produce a `.app` bundle on Windows or Linux. The GitHub workflow in
+`.github/workflows/macos-release.yml` runs it on a macOS runner and keeps the result as a
+workflow artifact.
+
+1. Download **`CSE-Cover-Craft-v1.0.0-macos.zip`** from the workflow run, or build it yourself
+   on a Mac with `chmod +x build_macos.sh && ./build_macos.sh`.
+2. Extract the ZIP. It contains `CSE Cover Craft.app` and `Install CSE Cover Craft.app`.
+3. Move `CSE Cover Craft.app` to your **Applications** folder and open it. macOS will ask
+   whether it may open an app that came from the internet: choose **Open** once, then it is
+   allowed from now on.
+
+Or run `Install CSE Cover Craft.app` instead, which copies the program to
+`~/Applications/CSE Cover Craft`, puts a launcher on the desktop and adds it to the
+Applications folder.
+
+The Java runtime is bundled in the app, so Java is not needed on the Mac either.
+
 ## Build and run
 
 ```
 run.bat              # compile into out_app\ and launch the GUI
-test.bat             # compile and run all five test suites
+test.bat             # compile and run all six test suites
 build_jar.bat        # package the app as CSE_Cover_Craft.jar
 create_shortcut.bat  # put a "CSE Cover Craft" shortcut on the desktop
 build_exe.bat        # build the whole Windows release into release\
+build_macos.sh       # build the whole macOS release into release\ (run on a Mac)
 ```
 
 The application is pure Java with **no external dependencies** — the PDF parser, the PDF merger, the

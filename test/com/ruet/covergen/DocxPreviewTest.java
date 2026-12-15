@@ -79,7 +79,7 @@ public final class DocxPreviewTest {
         // to rename one of them and point the relationship at the renamed part, otherwise the
         // cover page loses its crest.
         Path cover = work.resolve("cover.docx");
-        new com.ruet.covergen.generator.DocxCoverPageGenerator(baseDir)
+        new com.ruet.covergen.generator.DocxCoverPageGenerator(baseDir.resolve("resources"))
                 .generate(sampleCover(), cover);
         byte[] merged = DocxMerger.merge(Files.readAllBytes(cover), docx);
 

@@ -32,8 +32,8 @@ public class PdfCoverPageGenerator implements DocumentGenerator {
 
     private final Path fallbackLogoPath;
 
-    public PdfCoverPageGenerator(Path baseDir) {
-        this.fallbackLogoPath = baseDir.resolve("resources").resolve("ruet_logo.png");
+    public PdfCoverPageGenerator(Path resourceDir) {
+        this.fallbackLogoPath = resourceDir.resolve("ruet_logo.png");
     }
 
     @Override
